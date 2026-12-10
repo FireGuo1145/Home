@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ArrowUpRightIcon } from './Icons.tsx'
+import { readCache, writeCache } from '../utils/cache.ts'
+
+const BLOG_CACHE_KEY = 'blog_posts_v1'
+const BLOG_TTL_MS = 15 * 60 * 1000
 
 interface HaloPost {
   metadata: { name: string }
@@ -32,23 +36,32 @@ interface PostItem {
 const PAGE_SIZE = 8
 
 async function fetchAllPosts(): Promise<PostItem[]> {
-  let items: HaloPost[] = []
-  try {
-    const res = await fetch('/blog-api/posts?size=100')
-    if (res.ok) {
-      const data = (await res.json()) as { items?: HaloPost[] }
-      items = data.items ?? []
-    }
-  } catch {
-    // fallback
-  }
+  let items = readCache<HaloPost[]>(BLOG_CACHE_KEY, BLOG_TTL_MS) ?? []
   if (items.length === 0) {
-    const direct = await fetch(
-      'https://blog.fireguo.com/apis/api.content.halo.run/v1alpha1/posts?size=100',
-    )
-    if (!direct.ok) throw new Error(`HTTP ${direct.status}`)
-    const data = (await direct.json()) as { items?: HaloPost[] }
-    items = data.items ?? []
+    try {
+      const res = await fetch('/blog-api/posts?size=100')
+      if (res.ok) {
+        const data = (await res.json()) as { items?: HaloPost[] }
+        items = data.items ?? []
+      }
+    } catch {
+      // fallback
+    }
+    if (items.length === 0) {
+      try {
+        const direct = await fetch(
+          'https://blog.fireguo.com/apis/api.content.halo.run/v1alpha1/posts?size=100',
+        )
+        if (!direct.ok) throw new Error(`HTTP ${direct.status}`)
+        const data = (await direct.json()) as { items?: HaloPost[] }
+        items = data.items ?? []
+      } catch (err) {
+        const stale = readCache<HaloPost[]>(BLOG_CACHE_KEY, BLOG_TTL_MS, true)
+        if (stale) items = stale
+        else throw err
+      }
+    }
+    if (items.length > 0) writeCache(BLOG_CACHE_KEY, items)
   }
 
   return items

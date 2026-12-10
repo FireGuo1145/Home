@@ -1,5 +1,9 @@
 import { useEffect, useState } from 'react'
 import { ArrowUpRightIcon } from './Icons.tsx'
+import { readCache, writeCache } from '../utils/cache.ts'
+
+const BLOG_CACHE_KEY = 'blog_posts_v1'
+const BLOG_TTL_MS = 15 * 60 * 1000
 
 interface HaloPost {
   metadata: { name: string }
@@ -81,21 +85,34 @@ function rankPosts(items: HaloPost[], limit = 10): RankedPost[] {
 }
 
 async function fetchPosts(): Promise<HaloPost[]> {
+  const fresh = readCache<HaloPost[]>(BLOG_CACHE_KEY, BLOG_TTL_MS)
+  if (fresh) return fresh
+
   try {
     const res = await fetch('/blog-api/posts?size=100')
     if (res.ok) {
       const data = (await res.json()) as HaloPostsResponse
-      return data.items ?? []
+      const items = data.items ?? []
+      if (items.length > 0) writeCache(BLOG_CACHE_KEY, items)
+      return items
     }
   } catch {
     // fallback to direct origin
   }
-  const direct = await fetch(
-    'https://blog.fireguo.com/apis/api.content.halo.run/v1alpha1/posts?size=100',
-  )
-  if (!direct.ok) throw new Error(`HTTP ${direct.status}`)
-  const data = (await direct.json()) as HaloPostsResponse
-  return data.items ?? []
+  try {
+    const direct = await fetch(
+      'https://blog.fireguo.com/apis/api.content.halo.run/v1alpha1/posts?size=100',
+    )
+    if (!direct.ok) throw new Error(`HTTP ${direct.status}`)
+    const data = (await direct.json()) as HaloPostsResponse
+    const items = data.items ?? []
+    if (items.length > 0) writeCache(BLOG_CACHE_KEY, items)
+    return items
+  } catch (err) {
+    const stale = readCache<HaloPost[]>(BLOG_CACHE_KEY, BLOG_TTL_MS, true)
+    if (stale) return stale
+    throw err
+  }
 }
 
 export function FeaturedPosts() {

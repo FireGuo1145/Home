@@ -41,7 +41,7 @@
       "destination": "https://repo.fireguo.com/api/v1/:path*"
     },
     {
-      "source": "/(.*)",
+      "source": "/((?!api/).*)",
       "destination": "/index.html"
     }
   ]

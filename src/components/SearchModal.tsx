@@ -1,6 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowUpRightIcon, BlogIcon, GitBranchIcon, GithubIcon, SearchIcon } from './Icons.tsx'
 import { fetchFeaturedRepos, fetchUserOtherRepos } from '../data/repos.ts'
+import { readCache, writeCache } from '../utils/cache.ts'
+
+const BLOG_CACHE_KEY = 'blog_posts_v1'
+const FIRETEA_CACHE_KEY = 'firetea_repos_v1'
+const BLOG_TTL_MS = 15 * 60 * 1000 // 15 分钟
+const REPO_TTL_MS = 60 * 60 * 1000 // 1 小时
 
 interface HaloPost {
   metadata: { name: string }
@@ -52,23 +58,32 @@ function formatDate(raw?: string): string {
 }
 
 async function fetchBlogItems(): Promise<SearchItem[]> {
-  let items: HaloPost[] = []
-  try {
-    const res = await fetch('/blog-api/posts?size=100')
-    if (res.ok) {
-      const data = (await res.json()) as { items?: HaloPost[] }
-      items = data.items ?? []
-    }
-  } catch {
-    // fallback
-  }
+  let items = readCache<HaloPost[]>(BLOG_CACHE_KEY, BLOG_TTL_MS) ?? []
   if (items.length === 0) {
-    const direct = await fetch(
-      'https://blog.fireguo.com/apis/api.content.halo.run/v1alpha1/posts?size=100',
-    )
-    if (!direct.ok) throw new Error(`HTTP ${direct.status}`)
-    const data = (await direct.json()) as { items?: HaloPost[] }
-    items = data.items ?? []
+    try {
+      const res = await fetch('/blog-api/posts?size=100')
+      if (res.ok) {
+        const data = (await res.json()) as { items?: HaloPost[] }
+        items = data.items ?? []
+      }
+    } catch {
+      // fallback
+    }
+    if (items.length === 0) {
+      try {
+        const direct = await fetch(
+          'https://blog.fireguo.com/apis/api.content.halo.run/v1alpha1/posts?size=100',
+        )
+        if (!direct.ok) throw new Error(`HTTP ${direct.status}`)
+        const data = (await direct.json()) as { items?: HaloPost[] }
+        items = data.items ?? []
+      } catch (err) {
+        const stale = readCache<HaloPost[]>(BLOG_CACHE_KEY, BLOG_TTL_MS, true)
+        if (stale) items = stale
+        else throw err
+      }
+    }
+    if (items.length > 0) writeCache(BLOG_CACHE_KEY, items)
   }
 
   return items
@@ -114,21 +129,30 @@ async function fetchGitHubProjectItems(): Promise<SearchItem[]> {
 }
 
 async function fetchRepoItems(): Promise<SearchItem[]> {
-  let repos: FireTeaRepo[] = []
-  try {
-    const res = await fetch('/repo-api/repos/search?limit=50')
-    if (res.ok) {
-      const data = (await res.json()) as { data?: FireTeaRepo[] }
-      repos = data.data ?? []
-    }
-  } catch {
-    // fallback
-  }
+  let repos = readCache<FireTeaRepo[]>(FIRETEA_CACHE_KEY, REPO_TTL_MS) ?? []
   if (repos.length === 0) {
-    const direct = await fetch('https://repo.fireguo.com/api/v1/repos/search?limit=50')
-    if (!direct.ok) throw new Error(`HTTP ${direct.status}`)
-    const data = (await direct.json()) as { data?: FireTeaRepo[] }
-    repos = data.data ?? []
+    try {
+      const res = await fetch('/repo-api/repos/search?limit=50')
+      if (res.ok) {
+        const data = (await res.json()) as { data?: FireTeaRepo[] }
+        repos = data.data ?? []
+      }
+    } catch {
+      // fallback
+    }
+    if (repos.length === 0) {
+      try {
+        const direct = await fetch('https://repo.fireguo.com/api/v1/repos/search?limit=50')
+        if (!direct.ok) throw new Error(`HTTP ${direct.status}`)
+        const data = (await direct.json()) as { data?: FireTeaRepo[] }
+        repos = data.data ?? []
+      } catch (err) {
+        const stale = readCache<FireTeaRepo[]>(FIRETEA_CACHE_KEY, REPO_TTL_MS, true)
+        if (stale) repos = stale
+        else throw err
+      }
+    }
+    if (repos.length > 0) writeCache(FIRETEA_CACHE_KEY, repos)
   }
 
   return repos.map((r) => {

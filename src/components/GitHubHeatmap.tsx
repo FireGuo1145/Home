@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
+import { readCache, writeCache } from '../utils/cache.ts'
+
+const HEATMAP_TTL_MS = 60 * 60 * 1000 // 1 小时缓存
 
 interface ContributionDay {
   date: string
@@ -23,6 +26,15 @@ export function GitHubHeatmap({ username }: GitHubHeatmapProps) {
   const [hovered, setHovered] = useState<ContributionDay | null>(null)
 
   useEffect(() => {
+    const cacheKey = `gh_heatmap_${username}_v1`
+    const fresh = readCache<ContributionResponse>(cacheKey, HEATMAP_TTL_MS)
+    if (fresh) {
+      setDays(fresh.contributions ?? [])
+      setTotal(fresh.total?.lastYear ?? null)
+      setLoading(false)
+      return
+    }
+
     const controller = new AbortController()
     setLoading(true)
     setError(false)
@@ -35,12 +47,20 @@ export function GitHubHeatmap({ username }: GitHubHeatmapProps) {
         return res.json() as Promise<ContributionResponse>
       })
       .then((data) => {
+        writeCache(cacheKey, data)
         setDays(data.contributions ?? [])
         setTotal(data.total?.lastYear ?? null)
         setLoading(false)
       })
       .catch((err) => {
         if (err.name === 'AbortError') return
+        const stale = readCache<ContributionResponse>(cacheKey, HEATMAP_TTL_MS, true)
+        if (stale) {
+          setDays(stale.contributions ?? [])
+          setTotal(stale.total?.lastYear ?? null)
+          setLoading(false)
+          return
+        }
         setError(true)
         setLoading(false)
       })

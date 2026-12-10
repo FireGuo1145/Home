@@ -33,7 +33,7 @@ export const INITIAL_FEATURED_REPOS: GitHubRepoItem[] = [
   },
 ]
 
-const CACHE_TTL_MS = 60 * 60 * 1000 // 1 小时本地缓存，避免频繁触发 GitHub API 限流
+const CACHE_TTL_MS = 8 * 60 * 1000 // 8 分钟本地缓存
 const FEATURED_CACHE_KEY = 'gh_featured_repos_v1'
 const OTHER_CACHE_KEY = 'gh_other_repos_v1'
 
@@ -65,6 +65,30 @@ function writeCache<T>(key: string, data: T) {
 
 let cachedFeatured: GitHubRepoItem[] | null = null
 let cachedOther: GitHubRepoItem[] | null = null
+let serverlessPromise: Promise<{ featured: GitHubRepoItem[]; other: GitHubRepoItem[] } | null> | null =
+  null
+
+async function fetchFromServerless(): Promise<{
+  featured: GitHubRepoItem[]
+  other: GitHubRepoItem[]
+} | null> {
+  if (!serverlessPromise) {
+    serverlessPromise = fetch('/api/github-repos')
+      .then(async (res) => {
+        if (!res.ok) return null
+        const ct = res.headers.get('content-type') || ''
+        if (!ct.includes('application/json')) return null
+        const data = (await res.json()) as {
+          featured?: GitHubRepoItem[]
+          other?: GitHubRepoItem[]
+        }
+        if (!Array.isArray(data.featured) || !Array.isArray(data.other)) return null
+        return { featured: data.featured, other: data.other }
+      })
+      .catch(() => null)
+  }
+  return serverlessPromise
+}
 
 export async function fetchFeaturedRepos(): Promise<GitHubRepoItem[]> {
   if (cachedFeatured) return cachedFeatured
@@ -73,6 +97,15 @@ export async function fetchFeaturedRepos(): Promise<GitHubRepoItem[]> {
   if (fresh) {
     cachedFeatured = fresh
     return fresh
+  }
+
+  const fromApi = await fetchFromServerless()
+  if (fromApi) {
+    cachedFeatured = fromApi.featured
+    cachedOther = fromApi.other
+    writeCache(FEATURED_CACHE_KEY, fromApi.featured)
+    if (fromApi.other.length > 0) writeCache(OTHER_CACHE_KEY, fromApi.other)
+    return fromApi.featured
   }
 
   let anyUpdated = false
@@ -120,6 +153,15 @@ export async function fetchUserOtherRepos(username = 'FireGuo1145'): Promise<Git
   if (fresh) {
     cachedOther = fresh
     return fresh
+  }
+
+  const fromApi = await fetchFromServerless()
+  if (fromApi && fromApi.other.length > 0) {
+    cachedFeatured = fromApi.featured
+    cachedOther = fromApi.other
+    writeCache(FEATURED_CACHE_KEY, fromApi.featured)
+    writeCache(OTHER_CACHE_KEY, fromApi.other)
+    return fromApi.other
   }
 
   try {
