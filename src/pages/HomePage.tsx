@@ -251,7 +251,7 @@ export function HomePage() {
           PERSONA · 自设（点击放大）
         </p>
         <img
-          src="/oc.png"
+          src="/oc.webp"
           alt="FireGuo 自设"
           loading="lazy"
           onClick={() => setOcZoomOpen(true)}
@@ -290,7 +290,7 @@ export function HomePage() {
               ×
             </button>
             <img
-              src="/oc.png"
+              src="/oc.webp"
               alt="FireGuo 自设大图"
               draggable={false}
               className={`lightbox-img${ocDragging ? ' dragging' : ''}`}

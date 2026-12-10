@@ -7,17 +7,17 @@ interface SkillItem {
 }
 
 const skills: SkillItem[] = [
-  { name: 'TypeScript', bg: '#3178C6', iconUrl: 'https://cdn.simpleicons.org/typescript/white' },
-  { name: 'JavaScript', bg: '#F7DF1E', iconUrl: 'https://cdn.simpleicons.org/javascript/18181b' },
-  { name: 'Go', bg: '#00ADD8', iconUrl: 'https://cdn.simpleicons.org/go/white' },
-  { name: 'Linux', bg: '#FCC624', iconUrl: 'https://cdn.simpleicons.org/linux/18181b' },
-  { name: 'Arch Linux', bg: '#1793D1', iconUrl: 'https://cdn.simpleicons.org/archlinux/white' },
-  { name: 'Node.js', bg: '#339933', iconUrl: 'https://cdn.simpleicons.org/nodedotjs/white' },
-  { name: 'Git', bg: '#F05032', iconUrl: 'https://cdn.simpleicons.org/git/white' },
-  { name: 'React', bg: '#20232A', iconUrl: 'https://cdn.simpleicons.org/react/61DAFB' },
-  { name: 'Vite', bg: '#646CFF', iconUrl: 'https://cdn.simpleicons.org/vite/white' },
-  { name: 'HTML5', bg: '#E34F26', iconUrl: 'https://cdn.simpleicons.org/html5/white' },
-  { name: 'CSS', bg: '#264DE4', iconUrl: 'https://cdn.simpleicons.org/css/white' },
+  { name: 'TypeScript', bg: '#3178C6', iconUrl: '/skills/typescript.svg' },
+  { name: 'JavaScript', bg: '#F7DF1E', iconUrl: '/skills/javascript.svg' },
+  { name: 'Go', bg: '#00ADD8', iconUrl: '/skills/go.svg' },
+  { name: 'Linux', bg: '#FCC624', iconUrl: '/skills/linux.svg' },
+  { name: 'Arch Linux', bg: '#1793D1', iconUrl: '/skills/archlinux.svg' },
+  { name: 'Node.js', bg: '#339933', iconUrl: '/skills/nodedotjs.svg' },
+  { name: 'Git', bg: '#F05032', iconUrl: '/skills/git.svg' },
+  { name: 'React', bg: '#20232A', iconUrl: '/skills/react.svg' },
+  { name: 'Vite', bg: '#646CFF', iconUrl: '/skills/vite.svg' },
+  { name: 'HTML5', bg: '#E34F26', iconUrl: '/skills/html5.svg' },
+  { name: 'CSS', bg: '#264DE4', iconUrl: '/skills/css.svg' },
 ]
 
 const row1 = skills.slice(0, 6)

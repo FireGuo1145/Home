@@ -31,15 +31,34 @@ export function LinksPage() {
 
   useEffect(() => {
     let cancelled = false
-    friendLinks.forEach((link) => {
-      void checkSiteReachable(link.url).then((ok) => {
-        if (cancelled) return
-        setStatusMap((prev) => ({
-          ...prev,
-          [link.url]: ok ? 'online' : 'offline',
-        }))
+
+    const runClientFallback = () => {
+      friendLinks.forEach((link) => {
+        void checkSiteReachable(link.url).then((ok) => {
+          if (cancelled) return
+          setStatusMap((prev) => ({
+            ...prev,
+            [link.url]: ok ? 'online' : 'offline',
+          }))
+        })
       })
-    })
+    }
+
+    fetch('/api/links-status')
+      .then(async (res) => {
+        if (!res.ok) throw new Error('API unavailable')
+        const ct = res.headers.get('content-type') || ''
+        if (!ct.includes('application/json')) throw new Error('Not JSON')
+        const data = (await res.json()) as { statuses?: Record<string, ReachStatus> }
+        if (!data.statuses) throw new Error('Invalid payload')
+        if (!cancelled) {
+          setStatusMap((prev) => ({ ...prev, ...data.statuses }))
+        }
+      })
+      .catch(() => {
+        if (!cancelled) runClientFallback()
+      })
+
     return () => {
       cancelled = true
     }

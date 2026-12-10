@@ -137,14 +137,14 @@ export function ProjectsPage() {
         </div>
       </div>
 
-      <section className="card card-interactive reveal stagger-1">
-        <p className="eyebrow">CONTRIBUTION GRAPH</p>
-        <h2 className="card-title">GitHub 贡献热力图</h2>
-        <GitHubHeatmap username="FireGuo1145" />
-      </section>
-
       {tab === 'repos' && (
         <>
+          <section className="card card-interactive reveal stagger-1">
+            <p className="eyebrow">CONTRIBUTION GRAPH</p>
+            <h2 className="card-title">GitHub 贡献热力图</h2>
+            <GitHubHeatmap username="FireGuo1145" />
+          </section>
+
           <section className="bento-grid">
             {featuredRepos.map((repo, index) => (
               <a

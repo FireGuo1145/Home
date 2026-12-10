@@ -155,7 +155,7 @@ export function MainLayout() {
       <aside className="sidebar" aria-label="主导航">
         <div>
           <div className="sidebar-profile">
-            <img src="/logo.png" alt="FireGuoの小窝" className="avatar-img" />
+            <img src="/logo.webp" alt="FireGuoの小窝" className="avatar-img" />
             <div>
               <div className="profile-name">FireGuoの小窝</div>
               <div className="profile-role">沧海桑田，人也是</div>
@@ -228,7 +228,7 @@ export function MainLayout() {
       <header className="top-bar">
         <div className="top-bar-brand">
           <img
-            src="/logo.png"
+            src="/logo.webp"
             alt="FireGuoの小窝"
             className="avatar-img"
             style={{ width: 32, height: 32, borderRadius: 10 }}
