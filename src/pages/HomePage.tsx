@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router'
-import { ArrowUpRightIcon, GithubIcon, MailIcon, XIcon } from '../components/Icons.tsx'
+import { ArrowUpRightIcon, BlogIcon, GithubIcon, MailIcon, XIcon } from '../components/Icons.tsx'
 import { SkillsCard } from '../components/SkillsCard.tsx'
 
 const HRT_START_MS = new Date('2026-09-18T00:00:00+08:00').getTime()
@@ -170,6 +170,15 @@ export function HomePage() {
             <span>查看项目</span>
             <ArrowUpRightIcon />
           </Link>
+          <a
+            href="https://blog.fireguo.com"
+            target="_blank"
+            rel="noreferrer"
+            className="btn btn-secondary"
+          >
+            <BlogIcon size={16} />
+            <span>博客</span>
+          </a>
           <a
             href="https://github.com/FireGuo1145"
             target="_blank"
