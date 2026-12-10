@@ -67,6 +67,7 @@ export function ProjectsPage() {
   const [featuredRepos, setFeaturedRepos] = useState<GitHubRepoItem[]>(INITIAL_FEATURED_REPOS)
   const [otherRepos, setOtherRepos] = useState<GitHubRepoItem[]>([])
   const [loadingOther, setLoadingOther] = useState(true)
+  const [otherError, setOtherError] = useState<string | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -77,11 +78,19 @@ export function ProjectsPage() {
       .then((list) => {
         if (!cancelled) {
           setOtherRepos(list)
+          setOtherError(null)
           setLoadingOther(false)
         }
       })
-      .catch(() => {
-        if (!cancelled) setLoadingOther(false)
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setOtherError(
+            err instanceof Error && err.message === 'RATE_LIMIT'
+              ? 'GitHub API 触发匿名限流（60次/小时），请稍后再试或点击右上角查看全部仓库。'
+              : '暂时无法拉取其他仓库列表，请点击右上角前往 GitHub 查看。',
+          )
+          setLoadingOther(false)
+        }
       })
     return () => {
       cancelled = true
@@ -208,7 +217,9 @@ export function ProjectsPage() {
 
             {loadingOther && <div className="heatmap-skeleton">正在拉取其他仓库列表...</div>}
 
-            {!loadingOther && otherRepos.length === 0 && (
+            {!loadingOther && otherError && <div className="heatmap-skeleton">{otherError}</div>}
+
+            {!loadingOther && !otherError && otherRepos.length === 0 && (
               <div className="heatmap-skeleton">暂无其他公开仓库</div>
             )}
 
