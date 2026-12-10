@@ -34,7 +34,7 @@ const bioParagraphs = [
 ]
 
 export function HomePage() {
-  const [elapsed, setElapsed] = useState(() => getHrtElapsed(Date.now()))
+  const [elapsed, setElapsed] = useState<ReturnType<typeof getHrtElapsed> | null>(null)
   const [ocZoomOpen, setOcZoomOpen] = useState(false)
   const [ocScale, setOcScale] = useState(1)
   const [ocOffset, setOcOffset] = useState({ x: 0, y: 0 })
@@ -131,6 +131,7 @@ export function HomePage() {
   }
 
   useEffect(() => {
+    setElapsed(getHrtElapsed(Date.now()))
     const timer = window.setInterval(() => {
       setElapsed(getHrtElapsed(Date.now()))
     }, 1000)
@@ -221,9 +222,13 @@ export function HomePage() {
         <div className="mini-card reveal stagger-4">
           <span className="mini-card-icon">💊</span>
           <span className="mini-card-label">HRT TIMER</span>
-          <span className="mini-card-value">第 {elapsed.days} 天</span>
+          <span className="mini-card-value">
+            {elapsed ? `第 ${elapsed.days} 天` : '计时中...'}
+          </span>
           <span className="mini-card-sub" style={{ fontFamily: 'var(--font-mono)' }}>
-            {pad(elapsed.hours)}:{pad(elapsed.minutes)}:{pad(elapsed.seconds)} · 自 2026/09/18
+            {elapsed
+              ? `${pad(elapsed.hours)}:${pad(elapsed.minutes)}:${pad(elapsed.seconds)} · 自 2026/09/18`
+              : '自 2026/09/18'}
           </span>
         </div>
       </section>

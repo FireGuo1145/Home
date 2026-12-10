@@ -39,8 +39,19 @@ function getInitialTheme(): ThemeMode {
 export function MainLayout() {
   const location = useLocation()
   const navigate = useNavigate()
-  const [theme, setTheme] = useState<ThemeMode>(getInitialTheme)
+  const [theme, setTheme] = useState<ThemeMode>('light')
+  const [themeReady, setThemeReady] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
+
+  useEffect(() => {
+    const initial = getInitialTheme()
+    setTheme(initial)
+    setThemeReady(true)
+  }, [])
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+  }, [location.pathname])
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -122,8 +133,9 @@ export function MainLayout() {
       : `translate3d(${activeIndex * 100}%, 0, 0)`
 
   useEffect(() => {
+    if (!themeReady) return
     document.documentElement.setAttribute('data-theme', theme)
-  }, [theme])
+  }, [theme, themeReady])
 
   useEffect(() => {
     const media = window.matchMedia('(prefers-color-scheme: dark)')
