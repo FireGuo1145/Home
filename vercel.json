@@ -25,6 +25,21 @@
       "source": "/upload/:path*",
       "destination": "https://blog.fireguo.com/upload/:path*",
       "permanent": true
+    },
+    {
+      "source": "/archives/:path*",
+      "destination": "https://blog.fireguo.com/archives/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/categories/:path*",
+      "destination": "https://blog.fireguo.com/categories/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/tags/:path*",
+      "destination": "https://blog.fireguo.com/tags/:path*",
+      "permanent": true
     }
   ],
   "rewrites": [
