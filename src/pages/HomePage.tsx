@@ -39,7 +39,16 @@ export function HomePage() {
   const [ocScale, setOcScale] = useState(1)
   const [ocOffset, setOcOffset] = useState({ x: 0, y: 0 })
   const [ocDragging, setOcDragging] = useState(false)
+  const pointersRef = useRef<Map<number, { x: number; y: number }>>(new Map())
   const dragStartRef = useRef<{ x: number; y: number; origX: number; origY: number } | null>(null)
+  const pinchStartRef = useRef<{
+    dist: number
+    scale: number
+    midX: number
+    midY: number
+    origX: number
+    origY: number
+  } | null>(null)
 
   const resetLightboxTransform = () => {
     setOcScale(1)
@@ -49,31 +58,76 @@ export function HomePage() {
   const handleLightboxPointerDown = (e: PointerEvent<HTMLImageElement>) => {
     e.stopPropagation()
     e.currentTarget.setPointerCapture(e.pointerId)
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
     setOcDragging(true)
-    dragStartRef.current = {
-      x: e.clientX,
-      y: e.clientY,
-      origX: ocOffset.x,
-      origY: ocOffset.y,
+
+    const pts = Array.from(pointersRef.current.values())
+    if (pts.length === 1) {
+      pinchStartRef.current = null
+      dragStartRef.current = {
+        x: pts[0].x,
+        y: pts[0].y,
+        origX: ocOffset.x,
+        origY: ocOffset.y,
+      }
+    } else if (pts.length === 2) {
+      dragStartRef.current = null
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y)
+      pinchStartRef.current = {
+        dist: Math.max(1, dist),
+        scale: ocScale,
+        midX: (pts[0].x + pts[1].x) / 2,
+        midY: (pts[0].y + pts[1].y) / 2,
+        origX: ocOffset.x,
+        origY: ocOffset.y,
+      }
     }
   }
 
   const handleLightboxPointerMove = (e: PointerEvent<HTMLImageElement>) => {
-    if (!ocDragging || !dragStartRef.current) return
-    const dx = e.clientX - dragStartRef.current.x
-    const dy = e.clientY - dragStartRef.current.y
-    setOcOffset({
-      x: dragStartRef.current.origX + dx,
-      y: dragStartRef.current.origY + dy,
-    })
+    if (!pointersRef.current.has(e.pointerId)) return
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+
+    const pts = Array.from(pointersRef.current.values())
+    if (pts.length === 2 && pinchStartRef.current) {
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y)
+      const ratio = dist / pinchStartRef.current.dist
+      const nextScale = Math.min(4, Math.max(0.5, Number((pinchStartRef.current.scale * ratio).toFixed(2))))
+      const midX = (pts[0].x + pts[1].x) / 2
+      const midY = (pts[0].y + pts[1].y) / 2
+      setOcScale(nextScale)
+      setOcOffset({
+        x: pinchStartRef.current.origX + (midX - pinchStartRef.current.midX),
+        y: pinchStartRef.current.origY + (midY - pinchStartRef.current.midY),
+      })
+    } else if (pts.length === 1 && dragStartRef.current) {
+      setOcOffset({
+        x: dragStartRef.current.origX + (pts[0].x - dragStartRef.current.x),
+        y: dragStartRef.current.origY + (pts[0].y - dragStartRef.current.y),
+      })
+    }
   }
 
   const handleLightboxPointerUp = (e: PointerEvent<HTMLImageElement>) => {
     if (e.currentTarget.hasPointerCapture(e.pointerId)) {
       e.currentTarget.releasePointerCapture(e.pointerId)
     }
-    setOcDragging(false)
-    dragStartRef.current = null
+    pointersRef.current.delete(e.pointerId)
+
+    const pts = Array.from(pointersRef.current.values())
+    if (pts.length === 1) {
+      pinchStartRef.current = null
+      dragStartRef.current = {
+        x: pts[0].x,
+        y: pts[0].y,
+        origX: ocOffset.x,
+        origY: ocOffset.y,
+      }
+    } else {
+      setOcDragging(false)
+      dragStartRef.current = null
+      pinchStartRef.current = null
+    }
   }
 
   useEffect(() => {
