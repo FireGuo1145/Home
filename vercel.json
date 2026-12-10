@@ -1,0 +1,47 @@
+{
+  "redirects": [
+    {
+      "source": "/sitemap.xml",
+      "destination": "https://blog.fireguo.com/sitemap.xml",
+      "permanent": true
+    },
+    {
+      "source": "/rss.xml",
+      "destination": "https://blog.fireguo.com/rss.xml",
+      "permanent": true
+    },
+    {
+      "source": "/feed.xml",
+      "destination": "https://blog.fireguo.com/feed.xml",
+      "permanent": true
+    },
+    {
+      "source": "/atom.xml",
+      "destination": "https://blog.fireguo.com/atom.xml",
+      "permanent": true
+    },
+    {
+      "source": "/upload/:path*",
+      "destination": "https://blog.fireguo.com/upload/:path*",
+      "permanent": true
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/uptime-api/:path*",
+      "destination": "https://uptime.fireguo.com/api/status-page/:path*"
+    },
+    {
+      "source": "/blog-api/:path*",
+      "destination": "https://blog.fireguo.com/apis/api.content.halo.run/v1alpha1/:path*"
+    },
+    {
+      "source": "/repo-api/:path*",
+      "destination": "https://repo.fireguo.com/api/v1/:path*"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}

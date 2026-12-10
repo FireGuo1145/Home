@@ -1,0 +1,291 @@
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import {
+  ActivityIcon,
+  GithubIcon,
+  GlobeIcon,
+  HomeIcon,
+  LinksIcon,
+  MailIcon,
+  MoonIcon,
+  SearchIcon,
+  SunIcon,
+} from '../components/Icons.tsx'
+import { SearchModal } from '../components/SearchModal.tsx'
+
+interface NavItem {
+  label: string
+  path: string
+  icon: ReactNode
+}
+
+const navItems: NavItem[] = [
+  { label: '概览', path: '/', icon: <HomeIcon /> },
+  { label: '网站', path: '/sites', icon: <GlobeIcon /> },
+  { label: '状态', path: '/status', icon: <ActivityIcon size={18} /> },
+  { label: '友链', path: '/links', icon: <LinksIcon /> },
+]
+
+type ThemeMode = 'light' | 'dark'
+
+function getInitialTheme(): ThemeMode {
+  const saved = localStorage.getItem('theme')
+  if (saved === 'light' || saved === 'dark') return saved
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+}
+
+export function MainLayout() {
+  const location = useLocation()
+  const navigate = useNavigate()
+  const [theme, setTheme] = useState<ThemeMode>(getInitialTheme)
+  const [searchOpen, setSearchOpen] = useState(false)
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setSearchOpen((prev) => !prev)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
+
+  // 移动端底部 Dock 拖拽状态
+  const dockRef = useRef<HTMLElement | null>(null)
+  const [isDragging, setIsDragging] = useState(false)
+  const [dragOffsetPx, setDragOffsetPx] = useState<number | null>(null)
+  const [previewIndex, setPreviewIndex] = useState<number | null>(null)
+  const dragPointerId = useRef<number | null>(null)
+
+  const activeIndex = Math.max(
+    0,
+    navItems.findIndex((item) => item.path === location.pathname),
+  )
+
+  const getIndexFromClientX = (clientX: number) => {
+    const dock = dockRef.current
+    if (!dock) return { index: activeIndex, offsetPx: 0 }
+    const rect = dock.getBoundingClientRect()
+    const innerWidth = rect.width - 12 // 6px padding each side
+    const slotWidth = innerWidth / navItems.length
+    const relX = clientX - rect.left - 6
+    const clampedOffset = Math.max(0, Math.min(innerWidth - slotWidth, relX - slotWidth / 2))
+    const index = Math.max(
+      0,
+      Math.min(navItems.length - 1, Math.floor(relX / slotWidth)),
+    )
+    return { index, offsetPx: clampedOffset }
+  }
+
+  const handleDockPointerDown = (e: PointerEvent<HTMLElement>) => {
+    const dock = dockRef.current
+    if (!dock) return
+    dragPointerId.current = e.pointerId
+    dock.setPointerCapture(e.pointerId)
+    const { index, offsetPx } = getIndexFromClientX(e.clientX)
+    setIsDragging(true)
+    setDragOffsetPx(offsetPx)
+    setPreviewIndex(index)
+  }
+
+  const handleDockPointerMove = (e: PointerEvent<HTMLElement>) => {
+    if (!isDragging || dragPointerId.current !== e.pointerId) return
+    const { index, offsetPx } = getIndexFromClientX(e.clientX)
+    setDragOffsetPx(offsetPx)
+    setPreviewIndex(index)
+  }
+
+  const finishDockDrag = (e: PointerEvent<HTMLElement>, shouldNavigate: boolean) => {
+    if (dragPointerId.current !== e.pointerId) return
+    const dock = dockRef.current
+    if (dock?.hasPointerCapture(e.pointerId)) {
+      dock.releasePointerCapture(e.pointerId)
+    }
+    const targetIndex = previewIndex ?? activeIndex
+    dragPointerId.current = null
+    setIsDragging(false)
+    setDragOffsetPx(null)
+    setPreviewIndex(null)
+
+    if (shouldNavigate && navItems[targetIndex] && targetIndex !== activeIndex) {
+      navigate(navItems[targetIndex].path)
+    }
+  }
+
+  const displayIndex = previewIndex ?? activeIndex
+  const pillTransform =
+    isDragging && dragOffsetPx !== null
+      ? `translate3d(${dragOffsetPx}px, 0, 0) scale(1.03)`
+      : `translate3d(${activeIndex * 100}%, 0, 0)`
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme)
+  }, [theme])
+
+  useEffect(() => {
+    const media = window.matchMedia('(prefers-color-scheme: dark)')
+    const onChange = (e: MediaQueryListEvent) => {
+      if (!localStorage.getItem('theme')) {
+        setTheme(e.matches ? 'dark' : 'light')
+      }
+    }
+    media.addEventListener('change', onChange)
+    return () => media.removeEventListener('change', onChange)
+  }, [])
+
+  const toggleTheme = () => {
+    setTheme((prev) => {
+      const next: ThemeMode = prev === 'dark' ? 'light' : 'dark'
+      localStorage.setItem('theme', next)
+      return next
+    })
+  }
+
+  return (
+    <div className="app-shell">
+      <div className="ambient-bg" aria-hidden="true">
+        <div className="ambient-orb ambient-orb-1" />
+        <div className="ambient-orb ambient-orb-2" />
+      </div>
+
+      {/* 电脑端：固定侧边栏 */}
+      <aside className="sidebar" aria-label="主导航">
+        <div>
+          <div className="sidebar-profile">
+            <img src="/logo.png" alt="FireGuoの小窝" className="avatar-img" />
+            <div>
+              <div className="profile-name">FireGuoの小窝</div>
+              <div className="profile-role">沧海桑田，人也是</div>
+            </div>
+          </div>
+
+          <nav className="sidebar-nav">
+            {navItems.map((item) => (
+              <NavLink
+                key={item.path}
+                to={item.path}
+                end={item.path === '/'}
+                className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
+              >
+                {item.icon}
+                <span>{item.label}</span>
+              </NavLink>
+            ))}
+          </nav>
+        </div>
+
+        <div className="sidebar-footer">
+          <div className="status-pill">
+            <span className="status-dot" />
+            <span>探索开源世界中</span>
+          </div>
+          <div className="social-row">
+            <a
+              className="icon-btn"
+              href="https://github.com/FireGuo1145"
+              target="_blank"
+              rel="noreferrer"
+              aria-label="GitHub"
+            >
+              <GithubIcon />
+            </a>
+            <a
+              className="icon-btn"
+              href="https://fireguo.com"
+              target="_blank"
+              rel="noreferrer"
+              aria-label="fireguo.com"
+              title="fireguo.com"
+            >
+              <MailIcon />
+            </a>
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={toggleTheme}
+              aria-label={theme === 'dark' ? '切换浅色模式' : '切换深色模式'}
+              title={theme === 'dark' ? '切换浅色模式' : '切换深色模式'}
+            >
+              {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      {/* 顶栏（桌面端与移动端通用，内置博客搜索） */}
+      <header className="top-bar">
+        <div className="top-bar-brand">
+          <img
+            src="/logo.png"
+            alt="FireGuoの小窝"
+            className="avatar-img"
+            style={{ width: 32, height: 32, borderRadius: 10 }}
+          />
+          <span style={{ fontWeight: 600, fontSize: 15 }}>FireGuoの小窝</span>
+        </div>
+
+        <button
+          type="button"
+          className="top-search-trigger"
+          onClick={() => setSearchOpen(true)}
+          aria-label="打开博客搜索"
+        >
+          <span className="top-search-icon" aria-hidden="true">
+            <SearchIcon size={15} />
+          </span>
+          <span className="top-search-placeholder">搜索博客与仓库...</span>
+          <kbd className="top-search-kbd">⌘K</kbd>
+        </button>
+
+        <button
+          type="button"
+          className="icon-btn top-bar-theme-btn"
+          onClick={toggleTheme}
+          aria-label={theme === 'dark' ? '切换浅色模式' : '切换深色模式'}
+          title={theme === 'dark' ? '切换浅色模式' : '切换深色模式'}
+        >
+          {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
+        </button>
+      </header>
+
+      {/* 主内容区 */}
+      <main className="main-content">
+        <div key={location.pathname} className="page-container">
+          <Outlet />
+        </div>
+      </main>
+
+      {/* 手机端：悬浮毛玻璃底部导航（支持点击与拖拽切换） */}
+      <div className="mobile-dock-wrap">
+        <nav
+          ref={dockRef}
+          className="mobile-dock"
+          aria-label="底部导航"
+          onPointerDown={handleDockPointerDown}
+          onPointerMove={handleDockPointerMove}
+          onPointerUp={(e) => finishDockDrag(e, true)}
+          onPointerCancel={(e) => finishDockDrag(e, false)}
+        >
+          <div
+            className={`dock-pill${isDragging ? ' dragging' : ''}`}
+            style={{ transform: pillTransform }}
+            aria-hidden="true"
+          />
+          {navItems.map((item, idx) => (
+            <button
+              key={item.path}
+              type="button"
+              className={`dock-item${displayIndex === idx ? ' active' : ''}`}
+              aria-current={activeIndex === idx ? 'page' : undefined}
+            >
+              {item.icon}
+              <span>{item.label}</span>
+            </button>
+          ))}
+        </nav>
+      </div>
+      <SearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
+    </div>
+  )
+}
