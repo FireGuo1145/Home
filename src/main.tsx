@@ -1,11 +1,19 @@
 import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
+import { createRoot, hydrateRoot } from 'react-dom/client'
 import { RouterProvider } from 'react-router'
 import './index.css'
-import { router } from './router.tsx'
+import { createClientRouter } from './router.tsx'
 
-createRoot(document.getElementById('root')!).render(
+const router = createClientRouter()
+const container = document.getElementById('root')!
+const app = (
   <StrictMode>
     <RouterProvider router={router} />
-  </StrictMode>,
+  </StrictMode>
 )
+
+if (container.hasChildNodes() && container.innerHTML !== '<!--app-html-->') {
+  hydrateRoot(container, app)
+} else {
+  createRoot(container).render(app)
+}

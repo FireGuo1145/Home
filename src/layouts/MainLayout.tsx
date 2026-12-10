@@ -30,6 +30,7 @@ const navItems: NavItem[] = [
 type ThemeMode = 'light' | 'dark'
 
 function getInitialTheme(): ThemeMode {
+  if (typeof window === 'undefined') return 'light'
   const saved = localStorage.getItem('theme')
   if (saved === 'light' || saved === 'dark') return saved
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'

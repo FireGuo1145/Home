@@ -1,3 +1,4 @@
+import type { RouteObject } from 'react-router'
 import { createBrowserRouter } from 'react-router'
 import { MainLayout } from './layouts/MainLayout.tsx'
 import { HomePage } from './pages/HomePage.tsx'
@@ -5,7 +6,7 @@ import { ProjectsPage } from './pages/ProjectsPage.tsx'
 import { StatusPage } from './pages/StatusPage.tsx'
 import { LinksPage } from './pages/LinksPage.tsx'
 
-export const router = createBrowserRouter([
+export const routes: RouteObject[] = [
   {
     path: '/',
     element: <MainLayout />,
@@ -18,4 +19,8 @@ export const router = createBrowserRouter([
       { path: '*', element: <HomePage /> },
     ],
   },
-])
+]
+
+export function createClientRouter() {
+  return createBrowserRouter(routes)
+}
