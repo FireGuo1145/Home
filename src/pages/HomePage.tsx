@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { ArrowUpRightIcon, GithubIcon } from '../components/Icons.tsx'
+import { ArrowUpRightIcon, GithubIcon, MailIcon, XIcon } from '../components/Icons.tsx'
 import { GitHubHeatmap } from '../components/GitHubHeatmap.tsx'
 import { SkillsCard } from '../components/SkillsCard.tsx'
 
@@ -22,8 +22,8 @@ export function HomePage() {
         </p>
 
         <div className="btn-row">
-          <Link to="/sites" className="btn btn-primary">
-            <span>我的网站</span>
+          <Link to="/projects" className="btn btn-primary">
+            <span>查看项目</span>
             <ArrowUpRightIcon />
           </Link>
           <a
@@ -35,14 +35,18 @@ export function HomePage() {
             <GithubIcon />
             <span>GitHub</span>
           </a>
+          <a href="mailto:fireguo@flweb.cn" className="btn btn-secondary">
+            <MailIcon />
+            <span>fireguo@flweb.cn</span>
+          </a>
           <a
-            href="https://fireguo.com"
+            href="https://x.com/FireGuo114514"
             target="_blank"
             rel="noreferrer"
             className="btn btn-secondary"
           >
-            <span>fireguo.com</span>
-            <ArrowUpRightIcon />
+            <XIcon />
+            <span>X</span>
           </a>
         </div>
       </section>

@@ -1511,6 +1511,123 @@ button {
   color: var(--text-muted);
 }
 
+/* Friend Link Reachability Dot */
+.link-avatar-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.link-status-dot {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--bg-elevated);
+  transition: background-color 200ms ease;
+}
+
+.link-status-dot.online {
+  background-color: var(--green);
+}
+
+.link-status-dot.offline {
+  background-color: #ef4444;
+}
+
+.link-status-dot.checking {
+  background-color: var(--text-muted);
+  opacity: 0.6;
+}
+
+/* Segmented Tabs */
+.segment-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+}
+
+.segment-tab {
+  padding: 7px 14px;
+  border-radius: var(--radius-pill);
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.segment-tab:hover {
+  color: var(--text);
+}
+
+.segment-tab.active {
+  background: var(--accent);
+  color: var(--accent-fg);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Pagination */
+.pagination-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+
+.pagination-pages {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pagination-btn,
+.pagination-num {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  transition: all 150ms ease;
+}
+
+.pagination-num {
+  min-width: 32px;
+  padding: 0 8px;
+  font-family: var(--font-mono);
+}
+
+.pagination-btn:hover:not(:disabled),
+.pagination-num:hover:not(.active) {
+  background: var(--bg-subtle);
+  border-color: var(--border-hover);
+  color: var(--text);
+}
+
+.pagination-num.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+}
+
+.pagination-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
 /* Timeline / Info List */
 .info-list {
   display: flex;

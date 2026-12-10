@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowUpRightIcon, BlogIcon, GitBranchIcon, SearchIcon } from './Icons.tsx'
+import { ArrowUpRightIcon, BlogIcon, GitBranchIcon, GithubIcon, SearchIcon } from './Icons.tsx'
+import { fetchFeaturedRepos, fetchUserOtherRepos } from '../data/repos.ts'
 
 interface HaloPost {
   metadata: { name: string }
@@ -32,7 +33,7 @@ interface FireTeaRepo {
 
 interface SearchItem {
   id: string
-  source: 'blog' | 'repo'
+  source: 'blog' | 'github' | 'repo'
   title: string
   url: string
   excerpt: string
@@ -90,6 +91,28 @@ async function fetchBlogItems(): Promise<SearchItem[]> {
     })
 }
 
+async function fetchGitHubProjectItems(): Promise<SearchItem[]> {
+  const [featuredRes, otherRes] = await Promise.allSettled([
+    fetchFeaturedRepos(),
+    fetchUserOtherRepos(),
+  ])
+  const all = [
+    ...(featuredRes.status === 'fulfilled' ? featuredRes.value : []),
+    ...(otherRes.status === 'fulfilled' ? otherRes.value : []),
+  ]
+  return all.map((r) => {
+    const parts = [r.language, r.stars !== undefined ? `★ ${r.stars}` : ''].filter(Boolean)
+    return {
+      id: `gh-${r.fullName}`,
+      source: 'github' as const,
+      title: r.fullName,
+      url: r.url,
+      excerpt: r.description,
+      meta: parts.join(' · '),
+    }
+  })
+}
+
 async function fetchRepoItems(): Promise<SearchItem[]> {
   let repos: FireTeaRepo[] = []
   try {
@@ -123,12 +146,17 @@ async function fetchRepoItems(): Promise<SearchItem[]> {
 
 async function loadAllSources(): Promise<SearchItem[]> {
   if (cachedItems) return cachedItems
-  const [blogRes, repoRes] = await Promise.allSettled([fetchBlogItems(), fetchRepoItems()])
+  const [blogRes, ghRes, repoRes] = await Promise.allSettled([
+    fetchBlogItems(),
+    fetchGitHubProjectItems(),
+    fetchRepoItems(),
+  ])
   const merged: SearchItem[] = [
     ...(blogRes.status === 'fulfilled' ? blogRes.value : []),
+    ...(ghRes.status === 'fulfilled' ? ghRes.value : []),
     ...(repoRes.status === 'fulfilled' ? repoRes.value : []),
   ]
-  if (merged.length === 0 && blogRes.status === 'rejected' && repoRes.status === 'rejected') {
+  if (merged.length === 0) {
     throw new Error('All sources failed')
   }
   cachedItems = merged
@@ -168,7 +196,7 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
   const [activeIdx, setActiveIdx] = useState(0)
   const inputRef = useRef<HTMLInputElement | null>(null)
 
-  const { blogResults, repoResults, flatResults } = useMemo(() => {
+  const { blogResults, githubResults, repoResults, flatResults } = useMemo(() => {
     const q = query.trim().toLowerCase()
     const match = (item: SearchItem) =>
       !q ||
@@ -177,14 +205,18 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
       (item.meta?.toLowerCase().includes(q) ?? false)
 
     const blogs = items.filter((i) => i.source === 'blog' && match(i))
+    const ghs = items.filter((i) => i.source === 'github' && match(i))
     const repos = items.filter((i) => i.source === 'repo' && match(i))
-    const slicedBlogs = q ? blogs : blogs.slice(0, 6)
+
+    const slicedBlogs = q ? blogs : blogs.slice(0, 5)
+    const slicedGhs = q ? ghs : ghs.slice(0, 5)
     const slicedRepos = q ? repos : repos.slice(0, 4)
 
     return {
       blogResults: slicedBlogs,
+      githubResults: slicedGhs,
       repoResults: slicedRepos,
-      flatResults: [...slicedBlogs, ...slicedRepos],
+      flatResults: [...slicedBlogs, ...slicedGhs, ...slicedRepos],
     }
   }, [items, query])
 
@@ -255,7 +287,7 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
             ref={inputRef}
             type="text"
             className="search-modal-input"
-            placeholder="搜索博客文章、FireTea 仓库..."
+            placeholder="搜索博客文章、GitHub 项目、FireTea 仓库..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -305,11 +337,48 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
             </div>
           )}
 
+          {!loading && !error && githubResults.length > 0 && (
+            <div className="search-group">
+              <div className="search-group-title">GitHub 项目</div>
+              {githubResults.map((item, idx) => {
+                const flatIndex = blogResults.length + idx
+                return (
+                  <a
+                    key={item.id}
+                    href={item.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className={`search-row${activeIdx === flatIndex ? ' active' : ''}`}
+                    onMouseEnter={() => setActiveIdx(flatIndex)}
+                    onClick={onClose}
+                  >
+                    <span className="search-row-icon">
+                      <GithubIcon size={16} />
+                    </span>
+                    <div className="search-row-content">
+                      <div className="search-row-title">
+                        <HighlightText text={item.title} query={query} />
+                      </div>
+                      {(item.excerpt || item.meta) && (
+                        <div className="search-row-meta">
+                          {[item.excerpt, item.meta].filter(Boolean).join(' · ')}
+                        </div>
+                      )}
+                    </div>
+                    <span className="search-row-arrow">
+                      <ArrowUpRightIcon size={15} />
+                    </span>
+                  </a>
+                )
+              })}
+            </div>
+          )}
+
           {!loading && !error && repoResults.length > 0 && (
             <div className="search-group">
               <div className="search-group-title">FireTea 仓库</div>
               {repoResults.map((item, idx) => {
-                const flatIndex = blogResults.length + idx
+                const flatIndex = blogResults.length + githubResults.length + idx
                 return (
                   <a
                     key={item.id}

@@ -10,6 +10,7 @@ import {
   MoonIcon,
   SearchIcon,
   SunIcon,
+  XIcon,
 } from '../components/Icons.tsx'
 import { SearchModal } from '../components/SearchModal.tsx'
 
@@ -21,7 +22,7 @@ interface NavItem {
 
 const navItems: NavItem[] = [
   { label: '概览', path: '/', icon: <HomeIcon /> },
-  { label: '网站', path: '/sites', icon: <GlobeIcon /> },
+  { label: '项目', path: '/projects', icon: <GlobeIcon /> },
   { label: '状态', path: '/status', icon: <ActivityIcon size={18} /> },
   { label: '友链', path: '/links', icon: <LinksIcon /> },
 ]
@@ -187,18 +188,27 @@ export function MainLayout() {
               target="_blank"
               rel="noreferrer"
               aria-label="GitHub"
+              title="GitHub"
             >
               <GithubIcon />
             </a>
             <a
               className="icon-btn"
-              href="https://fireguo.com"
-              target="_blank"
-              rel="noreferrer"
-              aria-label="fireguo.com"
-              title="fireguo.com"
+              href="mailto:fireguo@flweb.cn"
+              aria-label="Email"
+              title="fireguo@flweb.cn"
             >
               <MailIcon />
+            </a>
+            <a
+              className="icon-btn"
+              href="https://x.com/FireGuo114514"
+              target="_blank"
+              rel="noreferrer"
+              aria-label="X"
+              title="X (@FireGuo114514)"
+            >
+              <XIcon />
             </a>
             <button
               type="button"
