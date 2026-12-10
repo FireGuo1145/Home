@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot, hydrateRoot } from 'react-dom/client'
 import { RouterProvider } from 'react-router'
+import { Analytics } from '@vercel/analytics/react'
 import './index.css'
 import { createClientRouter } from './router.tsx'
 
@@ -14,6 +15,7 @@ const container = document.getElementById('root')!
 const app = (
   <StrictMode>
     <RouterProvider router={router} />
+    <Analytics />
   </StrictMode>
 )
 
