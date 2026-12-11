@@ -16,11 +16,27 @@ interface MonitorGroup {
   monitorList: Monitor[]
 }
 
+interface MaintenanceItem {
+  id: number
+  title: string
+  description?: string
+  status?: string
+}
+
+interface IncidentItem {
+  id: number
+  title: string
+  content?: string
+  style?: string
+}
+
 interface StatusPageResponse {
   config: {
     title: string
     description?: string
   }
+  incident?: IncidentItem | null
+  maintenanceList?: MaintenanceItem[]
   publicGroupList: MonitorGroup[]
 }
 
@@ -98,6 +114,23 @@ export function StatusPage() {
     const latest = list[list.length - 1]
     return latest && latest.status === 0
   }).length
+  const maintCount = allMonitors.filter((m) => {
+    const list = hbData?.heartbeatList?.[String(m.id)] ?? []
+    const latest = list[list.length - 1]
+    return latest && latest.status === 3
+  }).length
+  const activeMaintenances = (pageData?.maintenanceList ?? []).filter(
+    (m) => m.status === 'under-maintenance' || m.status === 'scheduled',
+  )
+  const overallCls = downCount > 0 ? 'down' : maintCount > 0 || activeMaintenances.length > 0 ? 'maint' : 'up'
+  const overallText =
+    downCount > 0
+      ? `有 ${downCount} 项服务异常`
+      : maintCount > 0
+        ? `有 ${maintCount} 项服务维护中`
+        : activeMaintenances.length > 0
+          ? '计划维护进行中'
+          : '所有服务运行正常'
 
   return (
     <>
@@ -153,15 +186,37 @@ export function StatusPage() {
         <>
           <section className="card reveal stagger-1" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <span className={`status-indicator ${downCount === 0 ? 'up' : 'down'}`} />
+              <span className={`status-indicator ${overallCls}`} />
               <div>
-                <div style={{ fontWeight: 600, fontSize: 16 }}>
-                  {downCount === 0 ? '所有服务运行正常' : `有 ${downCount} 项服务异常`}
-                </div>
+                <div style={{ fontWeight: 600, fontSize: 16 }}>{overallText}</div>
                 <div className="card-text">共监测 {allMonitors.length} 项服务</div>
               </div>
             </div>
           </section>
+
+          {pageData.incident && (
+            <section className="card reveal stagger-1" style={{ borderColor: 'rgba(245, 158, 11, 0.4)' }}>
+              <p className="eyebrow" style={{ color: '#f59e0b' }}>
+                INCIDENT · 公告
+              </p>
+              <h2 className="card-title">{pageData.incident.title}</h2>
+              {pageData.incident.content && <p className="card-text">{pageData.incident.content}</p>}
+            </section>
+          )}
+
+          {activeMaintenances.map((m) => (
+            <section
+              key={m.id}
+              className="card reveal stagger-1"
+              style={{ borderColor: 'rgba(59, 130, 246, 0.4)' }}
+            >
+              <p className="eyebrow" style={{ color: '#3b82f6' }}>
+                MAINTENANCE · 维护通知
+              </p>
+              <h2 className="card-title">{m.title}</h2>
+              {m.description && <p className="card-text">{m.description}</p>}
+            </section>
+          ))}
 
           {pageData.publicGroupList.map((group, gIdx) => (
             <section

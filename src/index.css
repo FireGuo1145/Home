@@ -1347,6 +1347,11 @@ button {
   box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.2);
 }
 
+.status-indicator.maint {
+  background: #3b82f6;
+  box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.2);
+}
+
 .monitor-list {
   display: flex;
   flex-direction: column;
