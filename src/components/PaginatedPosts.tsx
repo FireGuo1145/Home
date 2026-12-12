@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { ArrowUpRightIcon } from './Icons.tsx'
-import { allPosts, allTags } from '../data/posts.ts'
+import { allCategories, allPosts, allTags } from '../data/posts.ts'
 
 const PAGE_SIZE = 8
 
@@ -35,18 +35,18 @@ export function PaginatedPosts() {
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
           <Link
+            to="/categories"
+            className="btn btn-secondary"
+            style={{ padding: '6px 14px', fontSize: 13 }}
+          >
+            分类 ({allCategories.length})
+          </Link>
+          <Link
             to="/tags"
             className="btn btn-secondary"
             style={{ padding: '6px 14px', fontSize: 13 }}
           >
-            标签 ({allTags.length})
-          </Link>
-          <Link
-            to="/archives"
-            className="btn btn-secondary"
-            style={{ padding: '6px 14px', fontSize: 13 }}
-          >
-            <span>归档页</span>
+            <span>全部标签 ({allTags.length})</span>
             <ArrowUpRightIcon size={14} />
           </Link>
         </div>
