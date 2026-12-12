@@ -2197,3 +2197,140 @@ button {
   color: var(--text-muted);
   flex-shrink: 0;
 }
+
+/* ===== 国家公祭日（12 月 13 日）：整站灰度 + 进入提示 ===== */
+html[data-memorial] {
+  filter: grayscale(100%);
+}
+
+.memorial-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 18px;
+  background: rgba(8, 8, 10, 0.58);
+  backdrop-filter: blur(8px);
+  animation: fadeInBackdrop 220ms ease both;
+}
+
+.memorial-card {
+  position: relative;
+  width: 100%;
+  max-width: 460px;
+  padding: 28px 28px 24px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-pop);
+  text-align: center;
+  animation: modalPop 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.memorial-rule {
+  width: 2px;
+  height: 26px;
+  margin: 0 auto 16px;
+  border-radius: 2px;
+  background: var(--text);
+  opacity: 0.8;
+}
+
+.memorial-eyebrow {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: var(--text-muted);
+}
+
+.memorial-title {
+  margin: 12px 0 0;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--text);
+}
+
+.memorial-body {
+  margin: 18px 0 0;
+  font-size: 13.5px;
+  line-height: 1.95;
+  color: var(--text-secondary);
+}
+
+.memorial-body p {
+  margin: 0 0 10px;
+}
+
+.memorial-body p:last-child {
+  margin-bottom: 0;
+}
+
+.memorial-actions {
+  margin-top: 22px;
+}
+
+.memorial-btn {
+  width: 100%;
+  padding: 11px 18px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--accent-fg);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: transform 140ms ease, opacity 140ms ease;
+}
+
+.memorial-btn:hover {
+  opacity: 0.88;
+}
+
+.memorial-btn:active {
+  transform: scale(0.985);
+}
+
+.memorial-close {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.memorial-close:hover {
+  background: var(--bg-subtle);
+  color: var(--text);
+}
+
+@media (max-width: 640px) {
+  .memorial-card {
+    padding: 24px 20px 20px;
+  }
+
+  .memorial-title {
+    font-size: 19px;
+  }
+
+  .memorial-body {
+    font-size: 13px;
+    line-height: 1.85;
+  }
+}

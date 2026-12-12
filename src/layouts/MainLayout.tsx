@@ -13,6 +13,7 @@ import {
   XIcon,
 } from '../components/Icons.tsx'
 import { SearchModal } from '../components/SearchModal.tsx'
+import { MemorialDay } from '../components/MemorialDay.tsx'
 
 interface NavItem {
   label: string
@@ -320,6 +321,7 @@ export function MainLayout() {
         </nav>
       </div>
       <SearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
+      <MemorialDay />
     </div>
   )
 }

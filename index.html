@@ -22,6 +22,31 @@
           }
           document.documentElement.setAttribute('data-theme', t);
         } catch (e) {}
+        // 国家公祭日（12 月 13 日）：首帧前就整站灰度，避免闪一下彩色
+        try {
+          var q = new URLSearchParams(window.location.search).get('memorial');
+          var on = q === '1';
+          if (q !== '0' && !on) {
+            try {
+              var parts = new Intl.DateTimeFormat('en-CA', {
+                timeZone: 'Asia/Shanghai',
+                month: '2-digit',
+                day: '2-digit',
+              }).formatToParts(new Date());
+              var mo = '';
+              var da = '';
+              for (var i = 0; i < parts.length; i++) {
+                if (parts[i].type === 'month') mo = parts[i].value;
+                if (parts[i].type === 'day') da = parts[i].value;
+              }
+              on = mo === '12' && da === '13';
+            } catch (e2) {
+              var now = new Date();
+              on = now.getMonth() === 11 && now.getDate() === 13;
+            }
+          }
+          if (on) document.documentElement.setAttribute('data-memorial', '');
+        } catch (e) {}
       })();
     </script>
   </head>
