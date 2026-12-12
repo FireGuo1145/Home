@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { Link } from 'react-router'
 import {
   ActivityIcon,
   ArrowUpRightIcon,
@@ -17,7 +18,11 @@ import {
   type GitHubRepoItem,
 } from '../data/repos.ts'
 
-type ProjectTab = 'repos' | 'sites' | 'articles'
+export type ProjectTab = 'repos' | 'sites' | 'articles'
+
+interface ProjectsPageProps {
+  activeTab?: ProjectTab
+}
 
 interface SiteItem {
   title: string
@@ -63,8 +68,8 @@ const sites: SiteItem[] = [
   },
 ]
 
-export function ProjectsPage() {
-  const [tab, setTab] = useState<ProjectTab>('repos')
+export function ProjectsPage({ activeTab = 'repos' }: ProjectsPageProps) {
+  const tab = activeTab
   const [featuredRepos, setFeaturedRepos] = useState<GitHubRepoItem[]>(INITIAL_FEATURED_REPOS)
   const [otherRepos, setOtherRepos] = useState<GitHubRepoItem[]>([])
   const [loadingOther, setLoadingOther] = useState(true)
@@ -118,21 +123,20 @@ export function ProjectsPage() {
         <div className="segment-tabs" role="tablist" aria-label="项目分类">
           {(
             [
-              { key: 'repos', label: '我的项目' },
-              { key: 'sites', label: '我的网站' },
-              { key: 'articles', label: '文章列表' },
+              { key: 'repos', label: '我的项目', to: '/projects' },
+              { key: 'sites', label: '我的网站', to: '/sites' },
+              { key: 'articles', label: '文章列表', to: '/archives' },
             ] as const
           ).map((item) => (
-            <button
+            <Link
               key={item.key}
-              type="button"
+              to={item.to}
               role="tab"
               aria-selected={tab === item.key}
               className={`segment-tab${tab === item.key ? ' active' : ''}`}
-              onClick={() => setTab(item.key)}
             >
               {item.label}
-            </button>
+            </Link>
           ))}
         </div>
       </div>

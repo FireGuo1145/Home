@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot, hydrateRoot } from 'react-dom/client'
 import { RouterProvider } from 'react-router'
+import 'highlight.js/styles/github-dark.css'
 import './index.css'
 import { createClientRouter } from './router.tsx'
 

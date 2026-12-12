@@ -1,0 +1,147 @@
+import { useState, type MouseEvent } from 'react'
+import { Link, useParams } from 'react-router'
+import { allPosts, getPostBySlug } from '../data/posts.ts'
+import { ImageLightbox } from '../components/ImageLightbox.tsx'
+import { TwikooComments } from '../components/TwikooComments.tsx'
+
+export function PostDetailPage() {
+  const { slug = '' } = useParams()
+  const post = getPostBySlug(slug)
+  const [lightboxImg, setLightboxImg] = useState<{ src: string; alt: string } | null>(null)
+
+  const handleBodyClick = (e: MouseEvent<HTMLDivElement>) => {
+    const target = e.target as HTMLElement
+
+    // 代码块复制按钮
+    const copyBtn = target.closest('.code-copy-btn') as HTMLButtonElement | null
+    if (copyBtn) {
+      const codeEl = copyBtn.closest('.code-block-wrap')?.querySelector('pre code')
+      const text = codeEl?.textContent ?? ''
+      if (text && navigator.clipboard) {
+        void navigator.clipboard.writeText(text).then(() => {
+          copyBtn.textContent = '已复制 ✓'
+          copyBtn.classList.add('copied')
+          window.setTimeout(() => {
+            copyBtn.textContent = '复制'
+            copyBtn.classList.remove('copied')
+          }, 1600)
+        })
+      }
+      return
+    }
+
+    // 文章内图片点击放大
+    if (target.tagName === 'IMG') {
+      const img = target as HTMLImageElement
+      if (img.src) {
+        setLightboxImg({ src: img.src, alt: img.alt || post?.title || '文章配图' })
+      }
+    }
+  }
+
+  if (!post) {
+    return (
+      <section className="card reveal stagger-1">
+        <p className="eyebrow">404</p>
+        <h1 className="section-title">文章未找到</h1>
+        <p className="card-text" style={{ marginBottom: 20 }}>
+          未找到 slug 为 <code>{slug}</code> 的文章。
+        </p>
+        <Link to="/archives" className="btn btn-primary">
+          返回文章归档
+        </Link>
+      </section>
+    )
+  }
+
+  const index = allPosts.findIndex((p) => p.slug === post.slug)
+  const prevPost = index > 0 ? allPosts[index - 1] : null
+  const nextPost = index >= 0 && index < allPosts.length - 1 ? allPosts[index + 1] : null
+
+  return (
+    <>
+      <article className="card reveal stagger-1">
+        <div className="post-header">
+          <div className="post-meta-row">
+            {post.pinned && <span className="tag">置顶</span>}
+            {post.date && <span className="info-meta">{post.date}</span>}
+            {post.categories.map((cat) => (
+              <Link key={cat} to={`/categories/${encodeURIComponent(cat)}`} className="tag">
+                {cat}
+              </Link>
+            ))}
+          </div>
+
+          <h1 className="post-title">{post.title}</h1>
+
+          {post.tags.length > 0 && (
+            <div className="tag-list" style={{ marginTop: 12 }}>
+              {post.tags.map((tag) => (
+                <Link key={tag} to={`/tags/${encodeURIComponent(tag)}`} className="tag tag-link">
+                  # {tag}
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {post.cover && (
+          <img
+            src={post.cover}
+            alt={post.title}
+            className="post-cover"
+            loading="lazy"
+            style={{ cursor: 'zoom-in' }}
+            onClick={() => setLightboxImg({ src: post.cover!, alt: post.title })}
+          />
+        )}
+
+        <div
+          className="markdown-body"
+          onClick={handleBodyClick}
+          dangerouslySetInnerHTML={{ __html: post.html }}
+        />
+      </article>
+
+      <TwikooComments />
+
+      <ImageLightbox
+        src={lightboxImg?.src ?? null}
+        alt={lightboxImg?.alt}
+        onClose={() => setLightboxImg(null)}
+      />
+
+      <nav className="post-nav-grid" aria-label="文章导航">
+        {prevPost ? (
+          <Link to={prevPost.permalink} className="card card-interactive post-nav-card">
+            <span className="eyebrow" style={{ marginBottom: 4 }}>
+              上一篇
+            </span>
+            <span className="card-title" style={{ marginBottom: 0 }}>
+              {prevPost.title}
+            </span>
+          </Link>
+        ) : (
+          <div />
+        )}
+
+        {nextPost ? (
+          <Link
+            to={nextPost.permalink}
+            className="card card-interactive post-nav-card"
+            style={{ textAlign: 'right' }}
+          >
+            <span className="eyebrow" style={{ marginBottom: 4 }}>
+              下一篇
+            </span>
+            <span className="card-title" style={{ marginBottom: 0 }}>
+              {nextPost.title}
+            </span>
+          </Link>
+        ) : (
+          <div />
+        )}
+      </nav>
+    </>
+  )
+}

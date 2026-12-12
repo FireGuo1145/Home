@@ -71,10 +71,21 @@ export function MainLayout() {
   const [previewIndex, setPreviewIndex] = useState<number | null>(null)
   const dragPointerId = useRef<number | null>(null)
 
-  const activeIndex = Math.max(
-    0,
-    navItems.findIndex((item) => item.path === location.pathname),
-  )
+  const activeIndex = (() => {
+    const p = location.pathname
+    if (
+      p.startsWith('/projects') ||
+      p.startsWith('/sites') ||
+      p.startsWith('/archives') ||
+      p.startsWith('/tags') ||
+      p.startsWith('/categories')
+    ) {
+      return 1
+    }
+    if (p.startsWith('/status')) return 2
+    if (p.startsWith('/links')) return 3
+    return 0
+  })()
 
   const getIndexFromClientX = (clientX: number) => {
     const dock = dockRef.current
@@ -175,12 +186,12 @@ export function MainLayout() {
           </div>
 
           <nav className="sidebar-nav">
-            {navItems.map((item) => (
+            {navItems.map((item, idx) => (
               <NavLink
                 key={item.path}
                 to={item.path}
                 end={item.path === '/'}
-                className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
+                className={`nav-link${activeIndex === idx ? ' active' : ''}`}
               >
                 {item.icon}
                 <span>{item.label}</span>

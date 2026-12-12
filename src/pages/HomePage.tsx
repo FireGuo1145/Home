@@ -147,15 +147,10 @@ export function HomePage() {
             <span>查看项目</span>
             <ArrowUpRightIcon />
           </Link>
-          <a
-            href="https://blog.fireguo.com"
-            target="_blank"
-            rel="noreferrer"
-            className="btn btn-secondary"
-          >
+          <Link to="/archives" className="btn btn-secondary">
             <BlogIcon size={16} />
-            <span>博客</span>
-          </a>
+            <span>文章</span>
+          </Link>
           <a
             href="https://github.com/FireGuo1145"
             target="_blank"

@@ -5,6 +5,8 @@ import { HomePage } from './pages/HomePage.tsx'
 import { ProjectsPage } from './pages/ProjectsPage.tsx'
 import { StatusPage } from './pages/StatusPage.tsx'
 import { LinksPage } from './pages/LinksPage.tsx'
+import { PostDetailPage } from './pages/PostDetailPage.tsx'
+import { TaxonomyPage } from './pages/TaxonomyPage.tsx'
 
 export const routes: RouteObject[] = [
   {
@@ -12,8 +14,15 @@ export const routes: RouteObject[] = [
     element: <MainLayout />,
     children: [
       { index: true, element: <HomePage /> },
-      { path: 'projects', element: <ProjectsPage /> },
-      { path: 'sites', element: <ProjectsPage /> },
+      { path: 'projects', element: <ProjectsPage activeTab="repos" /> },
+      { path: 'sites', element: <ProjectsPage activeTab="sites" /> },
+      { path: 'archives', element: <ProjectsPage activeTab="articles" /> },
+      { path: 'archives/page/:page', element: <ProjectsPage activeTab="articles" /> },
+      { path: 'archives/:slug', element: <PostDetailPage /> },
+      { path: 'tags', element: <TaxonomyPage mode="tags" /> },
+      { path: 'tags/:name', element: <TaxonomyPage mode="tags" /> },
+      { path: 'categories', element: <TaxonomyPage mode="categories" /> },
+      { path: 'categories/:name', element: <TaxonomyPage mode="categories" /> },
       { path: 'status', element: <StatusPage /> },
       { path: 'links', element: <LinksPage /> },
       { path: '*', element: <HomePage /> },

@@ -1,30 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useNavigate } from 'react-router'
 import { ArrowUpRightIcon, BlogIcon, GitBranchIcon, GithubIcon, SearchIcon } from './Icons.tsx'
 import { fetchFeaturedRepos, fetchUserOtherRepos } from '../data/repos.ts'
+import { allPosts } from '../data/posts.ts'
 import { readCache, writeCache } from '../utils/cache.ts'
 
-const BLOG_CACHE_KEY = 'blog_posts_v1'
 const FIRETEA_CACHE_KEY = 'firetea_repos_v1'
-const BLOG_TTL_MS = 15 * 60 * 1000 // 15 分钟
 const REPO_TTL_MS = 60 * 60 * 1000 // 1 小时
-
-interface HaloPost {
-  metadata: { name: string }
-  spec: {
-    title: string
-    publishTime?: string
-  }
-  status?: {
-    permalink?: string
-    excerpt?: string
-  }
-  stats?: {
-    visit?: number
-  }
-  categories?: Array<{
-    spec?: { displayName?: string }
-  }>
-}
 
 interface FireTeaRepo {
   id: number
@@ -48,51 +30,18 @@ interface SearchItem {
 
 let cachedItems: SearchItem[] | null = null
 
-function formatDate(raw?: string): string {
-  if (!raw) return ''
-  const d = new Date(raw)
-  if (Number.isNaN(d.getTime())) return ''
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
-    d.getDate(),
-  ).padStart(2, '0')}`
-}
-
 async function fetchBlogItems(): Promise<SearchItem[]> {
-  let items = readCache<HaloPost[]>(BLOG_CACHE_KEY, BLOG_TTL_MS) ?? []
-  if (items.length === 0) {
-    try {
-      const res = await fetch(
-        'https://blog.fireguo.com/apis/api.content.halo.run/v1alpha1/posts?size=100',
-      )
-      if (!res.ok) throw new Error(`HTTP ${res.status}`)
-      const data = (await res.json()) as { items?: HaloPost[] }
-      items = data.items ?? []
-    } catch (err) {
-      const stale = readCache<HaloPost[]>(BLOG_CACHE_KEY, BLOG_TTL_MS, true)
-      if (stale) items = stale
-      else throw err
+  return allPosts.map((p) => {
+    const parts = [...p.categories, ...p.tags.map((t) => `#${t}`), p.date].filter(Boolean)
+    return {
+      id: `blog-${p.slug}`,
+      source: 'blog' as const,
+      title: p.title,
+      url: p.permalink,
+      excerpt: p.excerpt,
+      meta: parts.join(' · '),
     }
-    if (items.length > 0) writeCache(BLOG_CACHE_KEY, items)
-  }
-
-  return items
-    .filter((p) => p.spec?.title && p.status?.permalink)
-    .map((p) => {
-      const permalink = p.status?.permalink ?? ''
-      const parts = [
-        p.categories?.[0]?.spec?.displayName,
-        formatDate(p.spec.publishTime),
-        `${p.stats?.visit ?? 0} 阅读`,
-      ].filter(Boolean)
-      return {
-        id: `blog-${p.metadata.name}`,
-        source: 'blog' as const,
-        title: p.spec.title,
-        url: permalink.startsWith('http') ? permalink : `https://blog.fireguo.com${permalink}`,
-        excerpt: p.status?.excerpt ?? '',
-        meta: parts.join(' · '),
-      }
-    })
+  })
 }
 
 async function fetchGitHubProjectItems(): Promise<SearchItem[]> {
@@ -191,6 +140,7 @@ interface SearchModalProps {
 }
 
 export function SearchModal({ open, onClose }: SearchModalProps) {
+  const navigate = useNavigate()
   const [query, setQuery] = useState('')
   const [items, setItems] = useState<SearchItem[]>(cachedItems ?? [])
   const [loading, setLoading] = useState(false)
@@ -262,13 +212,18 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
         )
       } else if (e.key === 'Enter' && flatResults[activeIdx]) {
         e.preventDefault()
-        window.open(flatResults[activeIdx].url, '_blank', 'noopener,noreferrer')
+        const target = flatResults[activeIdx]
+        if (target.url.startsWith('/')) {
+          navigate(target.url)
+        } else {
+          window.open(target.url, '_blank', 'noopener,noreferrer')
+        }
         onClose()
       }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [open, onClose, flatResults, activeIdx])
+  }, [open, onClose, flatResults, activeIdx, navigate])
 
   if (!open) return null
 
@@ -316,11 +271,13 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
                 <a
                   key={item.id}
                   href={item.url}
-                  target="_blank"
-                  rel="noreferrer"
                   className={`search-row${activeIdx === idx ? ' active' : ''}`}
                   onMouseEnter={() => setActiveIdx(idx)}
-                  onClick={onClose}
+                  onClick={(e) => {
+                    e.preventDefault()
+                    navigate(item.url)
+                    onClose()
+                  }}
                 >
                   <span className="search-row-icon">
                     <BlogIcon size={16} />

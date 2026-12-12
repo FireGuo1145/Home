@@ -1,0 +1,10 @@
+---
+title: "对OIDC应用间信息访问的接口设计"
+slug: "dui-oidcying-yong-jian-xin-xi-fang-wen-de-jie-kou-she-ji"
+date: 2026-07-05
+categories:
+  - "后端"
+excerpt: "文章提出一种面向多租户或开放平台的 OIDC Delegation 代理令牌模式，用于避免应用间直接共享通用 access token 导致的泄露风险。方案先通过“应用代号+scope代号”的自定义 scope 完成授权，再由持有权限的 access token 通过 /api/delegation 端点结合 client secret 换取代理令牌。目标应用再用代理令牌向 issuer 认证并获取用户信息。作者还指出，自定义 scope 过多会使发现端点过大，建议改用专用端点获取特定应用 scope 列表。"
+---
+
+<p style="">对于多租户或开放平台种类的openid connect平台，应用之间不可使用通用的access token进行简单的身份认证来获取用户在其他的应用的数据，因为可能产生严重的token泄露。</p><p style="">为解决这种相互认证的问题，本人以个人OIDC项目为试验场，设计了此种Delegation代理令牌认证模式。</p><h3 style="" id="%E4%B8%80%E3%80%81-%E5%BA%94%E7%94%A8%E8%87%AA%E5%AE%9A%E4%B9%89scope">一、 应用自定义Scope</h3><p style="">为实现代理令牌模式，并充分与OIDC自有规范相互兼容，我采用了scope权限声明格式。众所周知，scope是应用在将用户跳转至认证页面时使用的无序字符串组，用于定义应用需要访问的用户信息，常用的值有openid、email、phone、profile等，这些scope会在应用请求userinfo接口的时候进行相应信息的返回。这个模式定义了一种应用自定义scope，采用应用代号+:+scope代号构成。同时，为了防止scope被滥用，应用有权设定自己的scope为高危险性，此时其它应用欲在授权的时候采用这个scope前，会给用户Warning警告，或被平台审核或限制使用。</p><p style="">举例：应用B想要访问用户在应用A的coin信息的时候，在将用户跳转至授权页面的时候会添加一个scope“appa:coin”，用户的授权页面就会增加类似于“获取用户货币信息（来自应用A）”的信息显示。</p><h3 style="" id="%E4%BA%8C%E3%80%81-%E4%BB%A3%E7%90%86%E4%BB%A4%E7%89%8C">二、 代理令牌</h3><p style="">应用在使用附加的自定义scope完成用户授权流程之后，他会获得特定标记后的access token。当然，用户不肯将这个access token直接交给目标应用让其进行权限验证，因为这会造成token的泄露。此时我们需要引入一个去掉其它权限的Delegation代理令牌。</p><p style="">代理令牌，顾名思义，是代access token进行身份认证的令牌。要获取代理令牌，需要先拥有一个持有对应权限的access token，可以在上一段的方式进行获取。接着，将这个accesstoken提交到OIDC issuer的delegation端点（我将其定义为/api/delegation），以一种特定的方式将其与client secret放在一起提交，后端则会返回代理令牌。</p><p style="">接着，应用请求目标应用定义的对应信息获取端点，将代理令牌与需要获取的信息范围提交上去，目标应用使用代理令牌和client secret请求issuer进行认证，通过之后即可响请求的应用返回用户信息。</p><h3 style="" id="%E4%B8%89%E3%80%81-%E5%8F%AF%E8%83%BD%E5%AD%98%E5%9C%A8%E7%9A%84%E9%97%AE%E9%A2%98">三、 可能存在的问题</h3><ol><li><p style="">众所周知，issuer的scope列表需要相对完整地列到openid connect标准定义的发现端点中。如果应用自定义的scope很多，该发现端点信息就会很大，所以此种方式不现实。因此，个人认为最好的办法就是使用一个专用端点获取某个特定应用的scope列表，并且发现端点只暴露最常用的官方scope或有限第三方scope。</p></li></ol><h3 style="" id="%E5%9B%9B%E3%80%81-%E5%85%B6%E5%AE%83">四、 其它</h3><p style="">现在的应用开放平台生态已经相对固定，几乎所有的开放平台都是现有大厂的资源扩展。所以，一般来讲生态的建设都会在已有生态的基础上。</p><p style=""></p>

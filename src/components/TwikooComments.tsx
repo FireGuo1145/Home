@@ -1,0 +1,137 @@
+import { useEffect, useRef, useState } from 'react'
+import { useLocation } from 'react-router'
+
+declare global {
+  interface Window {
+    twikoo?: {
+      init: (options: {
+        envId: string
+        el: string | HTMLElement
+        path?: string
+        lang?: string
+      }) => Promise<void>
+    }
+  }
+}
+
+const TWIKOO_CDN = 'https://cdn.staticfile.net/twikoo/1.6.44/twikoo.all.min.js'
+
+function loadTwikooScript(): Promise<void> {
+  if (window.twikoo) return Promise.resolve()
+  const existing = document.querySelector<HTMLScriptElement>('script[data-twikoo-sdk]')
+  if (existing) {
+    return new Promise((resolve, reject) => {
+      existing.addEventListener('load', () => resolve(), { once: true })
+      existing.addEventListener('error', () => reject(new Error('Twikoo load failed')), {
+        once: true,
+      })
+    })
+  }
+  return new Promise((resolve, reject) => {
+    const script = document.createElement('script')
+    script.src = TWIKOO_CDN
+    script.async = true
+    script.dataset.twikooSdk = 'true'
+    script.onload = () => resolve()
+    script.onerror = () => reject(new Error('Twikoo load failed'))
+    document.body.appendChild(script)
+  })
+}
+
+const DEFAULT_TWIKOO_ENV_ID = 'https://comment.fireguo.com/'
+
+export function TwikooComments() {
+  const location = useLocation()
+  const sectionRef = useRef<HTMLElement | null>(null)
+  const containerRef = useRef<HTMLDivElement | null>(null)
+  const [shouldLoad, setShouldLoad] = useState(false)
+  const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle')
+  const envId =
+    (import.meta.env.VITE_TWIKOO_ENV_ID as string | undefined)?.trim() || DEFAULT_TWIKOO_ENV_ID
+
+  useEffect(() => {
+    setShouldLoad(false)
+    setStatus('idle')
+  }, [location.pathname])
+
+  useEffect(() => {
+    if (shouldLoad || !sectionRef.current) return
+    if (typeof IntersectionObserver === 'undefined') {
+      setShouldLoad(true)
+      return
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setShouldLoad(true)
+          observer.disconnect()
+        }
+      },
+      { rootMargin: '240px 0px' },
+    )
+    observer.observe(sectionRef.current)
+    return () => observer.disconnect()
+  }, [shouldLoad, location.pathname])
+
+  useEffect(() => {
+    if (!shouldLoad || !envId || !containerRef.current) return
+    let cancelled = false
+    const el = containerRef.current
+    el.innerHTML = ''
+    setStatus('loading')
+
+    void loadTwikooScript()
+      .then(() => {
+        if (cancelled || !window.twikoo || !containerRef.current) return
+        return window.twikoo.init({
+          envId,
+          el: containerRef.current,
+          path: location.pathname,
+          lang: 'zh-CN',
+        })
+      })
+      .then(() => {
+        if (!cancelled) setStatus('ready')
+      })
+      .catch(() => {
+        if (!cancelled) setStatus('error')
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [shouldLoad, envId, location.pathname])
+
+  return (
+    <section ref={sectionRef} className="card reveal stagger-3">
+      <p className="eyebrow" style={{ marginBottom: 4 }}>
+        COMMENTS
+      </p>
+      <h2 className="card-title" style={{ marginBottom: 16 }}>
+        评论
+      </h2>
+
+      {status === 'idle' && (
+        <div className="heatmap-skeleton" style={{ marginTop: 0 }}>
+          滚动到此处自动加载评论区...
+        </div>
+      )}
+      {status === 'loading' && (
+        <div className="heatmap-skeleton" style={{ marginTop: 0 }}>
+          正在加载评论区...
+        </div>
+      )}
+      {status === 'error' && (
+        <div className="heatmap-skeleton" style={{ marginTop: 0 }}>
+          评论区加载失败，请稍后刷新重试。
+        </div>
+      )}
+      <div
+        ref={containerRef}
+        id="tcomment"
+        className="twikoo-wrap"
+        style={{ display: status === 'ready' ? 'block' : 'none' }}
+      />
+    </section>
+  )
+}
