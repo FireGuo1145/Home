@@ -6,18 +6,24 @@ interface SkillItem {
   iconUrl: string
 }
 
+const SIMPLE_ICONS_CDN = 'https://cdn.simpleicons.org'
+
+function simpleIconUrl(slug: string, color?: string) {
+  return `${SIMPLE_ICONS_CDN}/${slug}${color ? `/${color}` : ''}?viewbox=auto`
+}
+
 const skills: SkillItem[] = [
-  { name: 'TypeScript', bg: '#3178C6', iconUrl: '/skills/typescript.svg' },
-  { name: 'JavaScript', bg: '#F7DF1E', iconUrl: '/skills/javascript.svg' },
-  { name: 'Go', bg: '#00ADD8', iconUrl: '/skills/go.svg' },
-  { name: 'Linux', bg: '#FCC624', iconUrl: '/skills/linux.svg' },
-  { name: 'Arch Linux', bg: '#1793D1', iconUrl: '/skills/archlinux.svg' },
-  { name: 'Node.js', bg: '#339933', iconUrl: '/skills/nodedotjs.svg' },
-  { name: 'Git', bg: '#F05032', iconUrl: '/skills/git.svg' },
-  { name: 'React', bg: '#20232A', iconUrl: new URL('../assets/react.svg', import.meta.url).href },
-  { name: 'Vite', bg: '#646CFF', iconUrl: '/skills/vite.svg' },
-  { name: 'HTML5', bg: '#E34F26', iconUrl: '/skills/html5.svg' },
-  { name: 'CSS', bg: '#264DE4', iconUrl: '/skills/css.svg' },
+  { name: 'TypeScript', bg: '#3178C6', iconUrl: simpleIconUrl('typescript', 'fff') },
+  { name: 'JavaScript', bg: '#F7DF1E', iconUrl: simpleIconUrl('javascript', '18181b') },
+  { name: 'Go', bg: '#00ADD8', iconUrl: simpleIconUrl('go', 'fff') },
+  { name: 'Linux', bg: '#FCC624', iconUrl: simpleIconUrl('linux', '18181b') },
+  { name: 'Arch Linux', bg: '#1793D1', iconUrl: simpleIconUrl('archlinux', 'fff') },
+  { name: 'Node.js', bg: '#339933', iconUrl: simpleIconUrl('nodedotjs', 'fff') },
+  { name: 'Git', bg: '#F05032', iconUrl: simpleIconUrl('git', 'fff') },
+  { name: 'React', bg: '#20232A', iconUrl: simpleIconUrl('react') },
+  { name: 'Vite', bg: '#646CFF', iconUrl: simpleIconUrl('vite', 'fff') },
+  { name: 'HTML5', bg: '#E34F26', iconUrl: simpleIconUrl('html5', 'fff') },
+  { name: 'CSS', bg: '#264DE4', iconUrl: simpleIconUrl('css', 'fff') },
 ]
 
 const row1 = skills.slice(0, 6)
