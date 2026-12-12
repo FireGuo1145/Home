@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ArrowUpRightIcon } from '../components/Icons.tsx'
 
-const SLUG = 'fireguo'
-
 interface Monitor {
   id: number
   name: string
@@ -52,16 +50,12 @@ interface HeartbeatResponse {
   uptimeList: Record<string, number>
 }
 
-async function fetchJsonWithFallback<T>(path: string): Promise<T> {
-  try {
-    const res = await fetch(`/uptime-api${path}`)
-    if (res.ok) return (await res.json()) as T
-  } catch {
-    // fallback to direct origin
-  }
-  const direct = await fetch(`https://uptime.fireguo.com/api/status-page${path}`)
-  if (!direct.ok) throw new Error(`HTTP ${direct.status}`)
-  return (await direct.json()) as T
+const SLUG = 'fireguo'
+
+async function fetchUptimeJson<T>(path: string): Promise<T> {
+  const res = await fetch(`https://uptime.fireguo.com/api/status-page${path}`)
+  if (!res.ok) throw new Error(`HTTP ${res.status}`)
+  return (await res.json()) as T
 }
 
 function getStatusMeta(status?: number) {
@@ -90,12 +84,12 @@ export function StatusPage() {
     setLoading(true)
     setError(false)
     try {
-      const [page, hb] = await Promise.all([
-        fetchJsonWithFallback<StatusPageResponse>(`/${SLUG}`),
-        fetchJsonWithFallback<HeartbeatResponse>(`/heartbeat/${SLUG}`),
+      const [page, heartbeat] = await Promise.all([
+        fetchUptimeJson<StatusPageResponse>(`/${SLUG}`),
+        fetchUptimeJson<HeartbeatResponse>(`/heartbeat/${SLUG}`),
       ])
       setPageData(page)
-      setHbData(hb)
+      setHbData(heartbeat)
       setUpdatedAt(new Date().toLocaleTimeString('zh-CN', { hour12: false }))
     } catch {
       setError(true)
@@ -142,7 +136,12 @@ export function StatusPage() {
         </div>
 
         <div style={{ display: 'flex', gap: 8 }}>
-          <button type="button" className="btn btn-secondary" onClick={() => void load()} disabled={loading}>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => void load()}
+            disabled={loading}
+          >
             {loading ? '刷新中...' : '刷新'}
           </button>
           <a
@@ -159,7 +158,7 @@ export function StatusPage() {
 
       {loading && !pageData && (
         <section className="card reveal stagger-1">
-          <p className="card-text">正在获取 Uptime Kuma 监测数据...</p>
+          <p className="card-text">正在向 Uptime Kuma 请求监测数据...</p>
         </section>
       )}
 
@@ -167,8 +166,7 @@ export function StatusPage() {
         <section className="card reveal stagger-1">
           <h2 className="card-title">暂时无法获取监测数据</h2>
           <p className="card-text" style={{ marginBottom: 16 }}>
-            可能是跨域（CORS）限制或网络波动。本地开发已自动配置代理；线上部署时可在反向代理中转发{' '}
-            <code>/uptime-api</code> 到 <code>https://uptime.fireguo.com/api/status-page</code>，或在 Uptime Kuma 开启 CORS。
+            浏览器无法读取 Uptime Kuma 的 API 响应。可能是网络波动，也可能是上游未允许本站跨域访问（CORS）；可直接访问 Uptime Kuma 查看实时状态。
           </p>
           <a
             href="https://uptime.fireguo.com"

@@ -61,27 +61,16 @@ async function fetchBlogItems(): Promise<SearchItem[]> {
   let items = readCache<HaloPost[]>(BLOG_CACHE_KEY, BLOG_TTL_MS) ?? []
   if (items.length === 0) {
     try {
-      const res = await fetch('/blog-api/posts?size=100')
-      if (res.ok) {
-        const data = (await res.json()) as { items?: HaloPost[] }
-        items = data.items ?? []
-      }
-    } catch {
-      // fallback
-    }
-    if (items.length === 0) {
-      try {
-        const direct = await fetch(
-          'https://blog.fireguo.com/apis/api.content.halo.run/v1alpha1/posts?size=100',
-        )
-        if (!direct.ok) throw new Error(`HTTP ${direct.status}`)
-        const data = (await direct.json()) as { items?: HaloPost[] }
-        items = data.items ?? []
-      } catch (err) {
-        const stale = readCache<HaloPost[]>(BLOG_CACHE_KEY, BLOG_TTL_MS, true)
-        if (stale) items = stale
-        else throw err
-      }
+      const res = await fetch(
+        'https://blog.fireguo.com/apis/api.content.halo.run/v1alpha1/posts?size=100',
+      )
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      const data = (await res.json()) as { items?: HaloPost[] }
+      items = data.items ?? []
+    } catch (err) {
+      const stale = readCache<HaloPost[]>(BLOG_CACHE_KEY, BLOG_TTL_MS, true)
+      if (stale) items = stale
+      else throw err
     }
     if (items.length > 0) writeCache(BLOG_CACHE_KEY, items)
   }
@@ -132,25 +121,14 @@ async function fetchRepoItems(): Promise<SearchItem[]> {
   let repos = readCache<FireTeaRepo[]>(FIRETEA_CACHE_KEY, REPO_TTL_MS) ?? []
   if (repos.length === 0) {
     try {
-      const res = await fetch('/repo-api/repos/search?limit=50')
-      if (res.ok) {
-        const data = (await res.json()) as { data?: FireTeaRepo[] }
-        repos = data.data ?? []
-      }
-    } catch {
-      // fallback
-    }
-    if (repos.length === 0) {
-      try {
-        const direct = await fetch('https://repo.fireguo.com/api/v1/repos/search?limit=50')
-        if (!direct.ok) throw new Error(`HTTP ${direct.status}`)
-        const data = (await direct.json()) as { data?: FireTeaRepo[] }
-        repos = data.data ?? []
-      } catch (err) {
-        const stale = readCache<FireTeaRepo[]>(FIRETEA_CACHE_KEY, REPO_TTL_MS, true)
-        if (stale) repos = stale
-        else throw err
-      }
+      const res = await fetch('https://repo.fireguo.com/api/v1/repos/search?limit=50')
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      const data = (await res.json()) as { data?: FireTeaRepo[] }
+      repos = data.data ?? []
+    } catch (err) {
+      const stale = readCache<FireTeaRepo[]>(FIRETEA_CACHE_KEY, REPO_TTL_MS, true)
+      if (stale) repos = stale
+      else throw err
     }
     if (repos.length > 0) writeCache(FIRETEA_CACHE_KEY, repos)
   }

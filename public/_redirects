@@ -1,0 +1,8 @@
+/sitemap.xml https://blog.fireguo.com/sitemap.xml 308
+/rss.xml https://blog.fireguo.com/rss.xml 308
+/feed.xml https://blog.fireguo.com/feed.xml 308
+/atom.xml https://blog.fireguo.com/atom.xml 308
+/upload/* https://blog.fireguo.com/upload/:splat 308
+/archives/* https://blog.fireguo.com/archives/:splat 308
+/categories/* https://blog.fireguo.com/categories/:splat 308
+/tags/* https://blog.fireguo.com/tags/:splat 308

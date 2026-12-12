@@ -33,7 +33,7 @@ export const INITIAL_FEATURED_REPOS: GitHubRepoItem[] = [
   },
 ]
 
-const CACHE_TTL_MS = 8 * 60 * 1000 // 8 分钟本地缓存
+const CACHE_TTL_MS = 8 * 60 * 1000
 const FEATURED_CACHE_KEY = 'gh_featured_repos_v1'
 const OTHER_CACHE_KEY = 'gh_other_repos_v1'
 
@@ -56,39 +56,14 @@ function readCache<T>(key: string, allowStale = false): T | null {
 
 function writeCache<T>(key: string, data: T) {
   try {
-    const payload: CacheEnvelope<T> = { ts: Date.now(), data }
-    localStorage.setItem(key, JSON.stringify(payload))
+    localStorage.setItem(key, JSON.stringify({ ts: Date.now(), data }))
   } catch {
-    // ignore storage quota errors
+    // Ignore storage quota errors.
   }
 }
 
 let cachedFeatured: GitHubRepoItem[] | null = null
 let cachedOther: GitHubRepoItem[] | null = null
-let serverlessPromise: Promise<{ featured: GitHubRepoItem[]; other: GitHubRepoItem[] } | null> | null =
-  null
-
-async function fetchFromServerless(): Promise<{
-  featured: GitHubRepoItem[]
-  other: GitHubRepoItem[]
-} | null> {
-  if (!serverlessPromise) {
-    serverlessPromise = fetch('/api/github-repos')
-      .then(async (res) => {
-        if (!res.ok) return null
-        const ct = res.headers.get('content-type') || ''
-        if (!ct.includes('application/json')) return null
-        const data = (await res.json()) as {
-          featured?: GitHubRepoItem[]
-          other?: GitHubRepoItem[]
-        }
-        if (!Array.isArray(data.featured) || !Array.isArray(data.other)) return null
-        return { featured: data.featured, other: data.other }
-      })
-      .catch(() => null)
-  }
-  return serverlessPromise
-}
 
 export async function fetchFeaturedRepos(): Promise<GitHubRepoItem[]> {
   if (cachedFeatured) return cachedFeatured
@@ -99,21 +74,12 @@ export async function fetchFeaturedRepos(): Promise<GitHubRepoItem[]> {
     return fresh
   }
 
-  const fromApi = await fetchFromServerless()
-  if (fromApi) {
-    cachedFeatured = fromApi.featured
-    cachedOther = fromApi.other
-    writeCache(FEATURED_CACHE_KEY, fromApi.featured)
-    if (fromApi.other.length > 0) writeCache(OTHER_CACHE_KEY, fromApi.other)
-    return fromApi.featured
-  }
-
-  let anyUpdated = false
   const results = await Promise.allSettled(
     INITIAL_FEATURED_REPOS.map(async (repo) => {
-      const res = await fetch(`https://api.github.com/repos/${repo.fullName}`)
-      if (!res.ok) return repo
-      anyUpdated = true
+      const res = await fetch(`https://api.github.com/repos/${repo.fullName}`, {
+        headers: { Accept: 'application/vnd.github+json' },
+      })
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
       const data = (await res.json()) as {
         description?: string | null
         language?: string | null
@@ -130,17 +96,8 @@ export async function fetchFeaturedRepos(): Promise<GitHubRepoItem[]> {
     }),
   )
 
-  if (!anyUpdated) {
-    const stale = readCache<GitHubRepoItem[]>(FEATURED_CACHE_KEY, true)
-    if (stale) {
-      cachedFeatured = stale
-      return stale
-    }
-    return INITIAL_FEATURED_REPOS
-  }
-
-  cachedFeatured = results.map((r, i) =>
-    r.status === 'fulfilled' ? r.value : INITIAL_FEATURED_REPOS[i],
+  cachedFeatured = results.map((result, index) =>
+    result.status === 'fulfilled' ? result.value : INITIAL_FEATURED_REPOS[index],
   )
   writeCache(FEATURED_CACHE_KEY, cachedFeatured)
   return cachedFeatured
@@ -155,22 +112,12 @@ export async function fetchUserOtherRepos(username = 'FireGuo1145'): Promise<Git
     return fresh
   }
 
-  const fromApi = await fetchFromServerless()
-  if (fromApi && fromApi.other.length > 0) {
-    cachedFeatured = fromApi.featured
-    cachedOther = fromApi.other
-    writeCache(FEATURED_CACHE_KEY, fromApi.featured)
-    writeCache(OTHER_CACHE_KEY, fromApi.other)
-    return fromApi.other
-  }
-
   try {
     const res = await fetch(
       `https://api.github.com/users/${username}/repos?sort=updated&per_page=100`,
+      { headers: { Accept: 'application/vnd.github+json' } },
     )
-    if (!res.ok) {
-      throw new Error(res.status === 403 ? 'RATE_LIMIT' : `HTTP ${res.status}`)
-    }
+    if (!res.ok) throw new Error(res.status === 403 ? 'RATE_LIMIT' : `HTTP ${res.status}`)
     const data = (await res.json()) as Array<{
       full_name: string
       name: string
@@ -182,28 +129,27 @@ export async function fetchUserOtherRepos(username = 'FireGuo1145'): Promise<Git
       fork?: boolean
     }>
 
-    const featuredSet = new Set(INITIAL_FEATURED_REPOS.map((r) => r.fullName.toLowerCase()))
-
+    const featuredSet = new Set(INITIAL_FEATURED_REPOS.map((repo) => repo.fullName.toLowerCase()))
     cachedOther = data
-      .filter((r) => !featuredSet.has(r.full_name.toLowerCase()))
-      .map((r) => ({
-        fullName: r.full_name,
-        name: r.name,
-        description: r.description || (r.fork ? 'Forked GitHub 仓库' : 'GitHub 开源仓库'),
-        language: r.language || undefined,
-        stars: typeof r.stargazers_count === 'number' ? r.stargazers_count : undefined,
-        updatedAt: r.updated_at,
-        url: r.html_url,
+      .filter((repo) => !featuredSet.has(repo.full_name.toLowerCase()))
+      .map((repo) => ({
+        fullName: repo.full_name,
+        name: repo.name,
+        description: repo.description || (repo.fork ? 'Forked GitHub 仓库' : 'GitHub 开源仓库'),
+        language: repo.language || undefined,
+        stars: typeof repo.stargazers_count === 'number' ? repo.stargazers_count : undefined,
+        updatedAt: repo.updated_at,
+        url: repo.html_url,
       }))
 
     writeCache(OTHER_CACHE_KEY, cachedOther)
     return cachedOther
-  } catch (err) {
+  } catch (error) {
     const stale = readCache<GitHubRepoItem[]>(OTHER_CACHE_KEY, true)
     if (stale) {
       cachedOther = stale
       return stale
     }
-    throw err
+    throw error
   }
 }

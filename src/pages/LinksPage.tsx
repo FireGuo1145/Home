@@ -28,36 +28,17 @@ export function LinksPage() {
   const [statusMap, setStatusMap] = useState<Record<string, ReachStatus>>(() =>
     Object.fromEntries(friendLinks.map((l) => [l.url, 'checking' as const])),
   )
-
   useEffect(() => {
     let cancelled = false
-
-    const runClientFallback = () => {
-      friendLinks.forEach((link) => {
-        void checkSiteReachable(link.url).then((ok) => {
-          if (cancelled) return
-          setStatusMap((prev) => ({
-            ...prev,
-            [link.url]: ok ? 'online' : 'offline',
-          }))
-        })
+    friendLinks.forEach((link) => {
+      void checkSiteReachable(link.url).then((reachable) => {
+        if (cancelled) return
+        setStatusMap((previous) => ({
+          ...previous,
+          [link.url]: reachable ? 'online' : 'offline',
+        }))
       })
-    }
-
-    fetch('/api/links-status')
-      .then(async (res) => {
-        if (!res.ok) throw new Error('API unavailable')
-        const ct = res.headers.get('content-type') || ''
-        if (!ct.includes('application/json')) throw new Error('Not JSON')
-        const data = (await res.json()) as { statuses?: Record<string, ReachStatus> }
-        if (!data.statuses) throw new Error('Invalid payload')
-        if (!cancelled) {
-          setStatusMap((prev) => ({ ...prev, ...data.statuses }))
-        }
-      })
-      .catch(() => {
-        if (!cancelled) runClientFallback()
-      })
+    })
 
     return () => {
       cancelled = true
@@ -69,7 +50,7 @@ export function LinksPage() {
       <div>
         <p className="eyebrow">FRIENDS</p>
         <h1 className="section-title">友情链接</h1>
-        <p className="section-desc">一些有趣的朋友与常逛的站点。</p>
+        <p className="section-desc">一些有趣的朋友与常逛的站点。状态由你的浏览器直接尝试连接。</p>
       </div>
 
       <section className="bento-grid">
@@ -80,7 +61,7 @@ export function LinksPage() {
               ? '站点可访问'
               : status === 'offline'
                 ? '站点暂时无法访问'
-                : '正在检测可访问性...'
+                : '正在从浏览器检测...'
 
           return (
             <a

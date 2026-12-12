@@ -39,27 +39,16 @@ async function fetchAllPosts(): Promise<PostItem[]> {
   let items = readCache<HaloPost[]>(BLOG_CACHE_KEY, BLOG_TTL_MS) ?? []
   if (items.length === 0) {
     try {
-      const res = await fetch('/blog-api/posts?size=100')
-      if (res.ok) {
-        const data = (await res.json()) as { items?: HaloPost[] }
-        items = data.items ?? []
-      }
-    } catch {
-      // fallback
-    }
-    if (items.length === 0) {
-      try {
-        const direct = await fetch(
-          'https://blog.fireguo.com/apis/api.content.halo.run/v1alpha1/posts?size=100',
-        )
-        if (!direct.ok) throw new Error(`HTTP ${direct.status}`)
-        const data = (await direct.json()) as { items?: HaloPost[] }
-        items = data.items ?? []
-      } catch (err) {
-        const stale = readCache<HaloPost[]>(BLOG_CACHE_KEY, BLOG_TTL_MS, true)
-        if (stale) items = stale
-        else throw err
-      }
+      const res = await fetch(
+        'https://blog.fireguo.com/apis/api.content.halo.run/v1alpha1/posts?size=100',
+      )
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      const data = (await res.json()) as { items?: HaloPost[] }
+      items = data.items ?? []
+    } catch (err) {
+      const stale = readCache<HaloPost[]>(BLOG_CACHE_KEY, BLOG_TTL_MS, true)
+      if (stale) items = stale
+      else throw err
     }
     if (items.length > 0) writeCache(BLOG_CACHE_KEY, items)
   }
@@ -167,6 +156,15 @@ export function PaginatedPosts() {
 
       {!loading && !error && (
         <>
+          {posts.length === 0 && (
+            <div className="heatmap-skeleton">
+              当前无法加载文章，可前往{' '}
+              <a href="https://blog.fireguo.com" target="_blank" rel="noreferrer" style={{ textDecoration: 'underline' }}>
+                blog.fireguo.com
+              </a>{' '}
+              阅读。
+            </div>
+          )}
           <div className="featured-post-list">
             {currentPosts.map((post, idx) => (
               <a

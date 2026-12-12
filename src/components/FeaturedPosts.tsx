@@ -89,22 +89,11 @@ async function fetchPosts(): Promise<HaloPost[]> {
   if (fresh) return fresh
 
   try {
-    const res = await fetch('/blog-api/posts?size=100')
-    if (res.ok) {
-      const data = (await res.json()) as HaloPostsResponse
-      const items = data.items ?? []
-      if (items.length > 0) writeCache(BLOG_CACHE_KEY, items)
-      return items
-    }
-  } catch {
-    // fallback to direct origin
-  }
-  try {
-    const direct = await fetch(
+    const res = await fetch(
       'https://blog.fireguo.com/apis/api.content.halo.run/v1alpha1/posts?size=100',
     )
-    if (!direct.ok) throw new Error(`HTTP ${direct.status}`)
-    const data = (await direct.json()) as HaloPostsResponse
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    const data = (await res.json()) as HaloPostsResponse
     const items = data.items ?? []
     if (items.length > 0) writeCache(BLOG_CACHE_KEY, items)
     return items
@@ -187,33 +176,43 @@ export function FeaturedPosts() {
       )}
 
       {!loading && !error && (
-        <div className="featured-post-list">
-          {posts.map((post, idx) => (
-            <a
-              key={post.id}
-              href={post.url}
-              target="_blank"
-              rel="noreferrer"
-              className="featured-post-item"
-            >
-              <span className="featured-post-rank">{String(idx + 1).padStart(2, '0')}</span>
-              <div className="featured-post-body">
-                <div className="featured-post-title-row">
-                  <span className="featured-post-title">{post.title}</span>
-                  <span className="arrow-nudge">
-                    <ArrowUpRightIcon size={15} />
-                  </span>
+        posts.length === 0 ? (
+          <div className="heatmap-skeleton">
+            当前无法加载文章，可前往{' '}
+            <a href="https://blog.fireguo.com" target="_blank" rel="noreferrer" style={{ textDecoration: 'underline' }}>
+              blog.fireguo.com
+            </a>{' '}
+            阅读。
+          </div>
+        ) : (
+          <div className="featured-post-list">
+            {posts.map((post, idx) => (
+              <a
+                key={post.id}
+                href={post.url}
+                target="_blank"
+                rel="noreferrer"
+                className="featured-post-item"
+              >
+                <span className="featured-post-rank">{String(idx + 1).padStart(2, '0')}</span>
+                <div className="featured-post-body">
+                  <div className="featured-post-title-row">
+                    <span className="featured-post-title">{post.title}</span>
+                    <span className="arrow-nudge">
+                      <ArrowUpRightIcon size={15} />
+                    </span>
+                  </div>
+                  {post.excerpt && <p className="featured-post-excerpt">{post.excerpt}</p>}
+                  <div className="featured-post-meta">
+                    {post.category && <span className="tag">{post.category}</span>}
+                    {post.dateText && <span>{post.dateText}</span>}
+                    <span>{post.visits} 阅读</span>
+                  </div>
                 </div>
-                {post.excerpt && <p className="featured-post-excerpt">{post.excerpt}</p>}
-                <div className="featured-post-meta">
-                  {post.category && <span className="tag">{post.category}</span>}
-                  {post.dateText && <span>{post.dateText}</span>}
-                  <span>{post.visits} 阅读</span>
-                </div>
-              </div>
-            </a>
-          ))}
-        </div>
+              </a>
+            ))}
+          </div>
+        )
       )}
     </section>
   )
