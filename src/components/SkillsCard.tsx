@@ -14,7 +14,7 @@ const skills: SkillItem[] = [
   { name: 'Arch Linux', bg: '#1793D1', iconUrl: '/skills/archlinux.svg' },
   { name: 'Node.js', bg: '#339933', iconUrl: '/skills/nodedotjs.svg' },
   { name: 'Git', bg: '#F05032', iconUrl: '/skills/git.svg' },
-  { name: 'React', bg: '#20232A', iconUrl: '/skills/react.svg' },
+  { name: 'React', bg: '#20232A', iconUrl: new URL('../assets/react.svg', import.meta.url).href },
   { name: 'Vite', bg: '#646CFF', iconUrl: '/skills/vite.svg' },
   { name: 'HTML5', bg: '#E34F26', iconUrl: '/skills/html5.svg' },
   { name: 'CSS', bg: '#264DE4', iconUrl: '/skills/css.svg' },
