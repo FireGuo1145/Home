@@ -41,6 +41,30 @@ function highlightCodeBlocks(html: string): string {
   )
 }
 
+function addHeadingAnchors(html: string): string {
+  const used = new Map<string, number>()
+  return html.replace(
+    /<(h[1-6])([^>]*)>([\s\S]*?)<\/\1>/gi,
+    (_match, tag: string, attrs: string, inner: string) => {
+      const plain = inner
+        .replace(/<[^>]+>/g, '')
+        .trim()
+      const base =
+        plain
+          .toLowerCase()
+          .replace(/[^\w\u4e00-\u9fff\s-]/g, '')
+          .replace(/\s+/g, '-')
+          .replace(/-+/g, '-')
+          .replace(/^-|-$/g, '') || 'section'
+      const count = used.get(base) ?? 0
+      used.set(base, count + 1)
+      const id = count === 0 ? base : `${base}-${count + 1}`
+      const cleanAttrs = attrs.replace(/\s+id="[^"]*"/i, '')
+      return `<${tag}${cleanAttrs} id="${id}">${inner}<a class="heading-anchor" href="#${encodeURIComponent(id)}" aria-label="复制标题锚点">#</a></${tag}>`
+    },
+  )
+}
+
 export interface BlogPost {
   slug: string
   title: string
@@ -187,7 +211,7 @@ export const allPosts: BlogPost[] = Object.entries(rawModules)
     const excerpt = (data.excerpt || data.summary || plain.slice(0, 140)).trim()
     const isHtmlBody = /^\s*<(?:p|h[1-6]|div|pre|blockquote|figure|ul|ol|table|section)\b/i.test(body)
     const rawHtml = isHtmlBody ? body : marked.parse(body, { async: false, gfm: true })
-    const html = highlightCodeBlocks(rawHtml)
+    const html = addHeadingAnchors(highlightCodeBlocks(rawHtml))
 
     return {
       slug,

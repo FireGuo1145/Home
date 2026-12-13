@@ -1,13 +1,25 @@
-import { useState, type MouseEvent } from 'react'
-import { Link, useParams } from 'react-router'
+import { useEffect, useState, type MouseEvent } from 'react'
+import { Link, useLocation, useParams } from 'react-router'
 import { allPosts, getPostBySlug } from '../data/posts.ts'
 import { ImageLightbox } from '../components/ImageLightbox.tsx'
 import { TwikooComments } from '../components/TwikooComments.tsx'
 
 export function PostDetailPage() {
   const { slug = '' } = useParams()
+  const location = useLocation()
   const post = getPostBySlug(slug)
   const [lightboxImg, setLightboxImg] = useState<{ src: string; alt: string } | null>(null)
+
+  useEffect(() => {
+    if (!location.hash) return
+    const id = decodeURIComponent(location.hash.slice(1))
+    const el = document.getElementById(id)
+    if (el) {
+      window.setTimeout(() => {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      }, 60)
+    }
+  }, [location.hash, slug])
 
   const handleBodyClick = (e: MouseEvent<HTMLDivElement>) => {
     const target = e.target as HTMLElement
