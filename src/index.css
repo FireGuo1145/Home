@@ -2169,6 +2169,128 @@ button {
   background: var(--bg-elevated);
 }
 
+/* Custom Animated Context Menu */
+.ctx-menu {
+  position: fixed;
+  z-index: 9998;
+  width: 210px;
+  padding: 6px;
+  border-radius: 16px;
+  background: var(--bg-dock);
+  backdrop-filter: blur(20px);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-float);
+  transform-origin: top left;
+  animation: ctxPop 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  user-select: none;
+}
+
+@keyframes ctxPop {
+  from {
+    opacity: 0;
+    transform: scale(0.92) translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.ctx-row-group {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  padding: 2px 0;
+}
+
+.ctx-mini-btn {
+  height: 38px;
+  border-radius: 10px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 18px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 140ms ease, color 140ms ease, transform 140ms ease;
+}
+
+.ctx-mini-btn:hover {
+  background: var(--bg-subtle);
+  color: var(--text);
+}
+
+.ctx-mini-btn:active {
+  transform: scale(0.92);
+}
+
+.ctx-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 13.5px;
+  font-weight: 500;
+  text-align: left;
+  transition: background-color 140ms ease, transform 140ms ease;
+}
+
+.ctx-item > span:last-child:not(:first-child) {
+  font-size: 16px;
+  line-height: 1;
+}
+
+.ctx-item:hover {
+  background: var(--bg-subtle);
+}
+
+.ctx-item:active {
+  transform: scale(0.98);
+}
+
+.ctx-item kbd {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.ctx-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 5px 4px;
+}
+
+.ctx-footer-tip {
+  padding: 6px 10px 2px;
+  font-size: 11px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.ctx-toast {
+  position: fixed;
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9999;
+  padding: 8px 16px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--accent-fg);
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: var(--shadow-float);
+  animation: ctxPop 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 /* Timeline / Info List */
 .info-list {
   display: flex;

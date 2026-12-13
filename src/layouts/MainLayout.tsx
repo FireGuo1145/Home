@@ -14,6 +14,7 @@ import {
 } from '../components/Icons.tsx'
 import { SearchModal } from '../components/SearchModal.tsx'
 import { MemorialDay } from '../components/MemorialDay.tsx'
+import { ContextMenu } from '../components/ContextMenu.tsx'
 
 interface NavItem {
   label: string
@@ -50,9 +51,23 @@ export function MainLayout() {
     setThemeReady(true)
   }, [])
 
+  const pageKey = (() => {
+    const p = location.pathname
+    if (p === '/projects' || p === '/sites' || p === '/archives' || p.startsWith('/archives/page/')) {
+      return 'projects-group'
+    }
+    if (p === '/tags' || p.startsWith('/tags/')) {
+      return 'tags-group'
+    }
+    if (p === '/categories' || p.startsWith('/categories/')) {
+      return 'categories-group'
+    }
+    return p
+  })()
+
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
-  }, [location.pathname])
+  }, [pageKey])
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -286,7 +301,7 @@ export function MainLayout() {
 
       {/* 主内容区 */}
       <main className="main-content">
-        <div key={location.pathname} className="page-container">
+        <div key={pageKey} className="page-container">
           <Outlet />
         </div>
       </main>
@@ -322,6 +337,11 @@ export function MainLayout() {
       </div>
       <SearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
       <MemorialDay />
+      <ContextMenu
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        onOpenSearch={() => setSearchOpen(true)}
+      />
     </div>
   )
 }
