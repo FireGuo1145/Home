@@ -20,27 +20,28 @@ import { getPostBySlug } from '../data/posts.ts'
 const SITE_NAME = 'FireGuoの小窝'
 
 function getDocumentTitle(pathname: string): string {
-  if (pathname === '/' || pathname === '') return `${SITE_NAME} — 沧海桑田，人也是`
-  if (pathname === '/projects') return `项目 — ${SITE_NAME}`
-  if (pathname === '/sites') return `我的网站 — ${SITE_NAME}`
-  if (pathname === '/status') return `网站状态检测 — ${SITE_NAME}`
-  if (pathname === '/links') return `友情链接 — ${SITE_NAME}`
-  if (pathname === '/archives' || pathname.startsWith('/archives/page/')) {
+  const clean = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname
+  if (clean === '/' || clean === '') return `${SITE_NAME} — 沧海桑田，人也是`
+  if (clean === '/projects') return `项目 — ${SITE_NAME}`
+  if (clean === '/sites') return `我的网站 — ${SITE_NAME}`
+  if (clean === '/status') return `网站状态检测 — ${SITE_NAME}`
+  if (clean === '/links') return `友情链接 — ${SITE_NAME}`
+  if (clean === '/archives' || clean.startsWith('/archives/page/')) {
     return `文章列表 — ${SITE_NAME}`
   }
-  if (pathname.startsWith('/archives/')) {
-    const slug = pathname.slice('/archives/'.length)
+  if (clean.startsWith('/archives/')) {
+    const slug = clean.slice('/archives/'.length)
     const post = getPostBySlug(slug)
     return post ? `${post.title} — ${SITE_NAME}` : `文章未找到 — ${SITE_NAME}`
   }
-  if (pathname === '/tags') return `标签 — ${SITE_NAME}`
-  if (pathname.startsWith('/tags/')) {
-    const tag = decodeURIComponent(pathname.slice('/tags/'.length))
+  if (clean === '/tags') return `标签 — ${SITE_NAME}`
+  if (clean.startsWith('/tags/')) {
+    const tag = decodeURIComponent(clean.slice('/tags/'.length))
     return `#${tag} — 标签 — ${SITE_NAME}`
   }
-  if (pathname === '/categories') return `分类 — ${SITE_NAME}`
-  if (pathname.startsWith('/categories/')) {
-    const cat = decodeURIComponent(pathname.slice('/categories/'.length))
+  if (clean === '/categories') return `分类 — ${SITE_NAME}`
+  if (clean.startsWith('/categories/')) {
+    const cat = decodeURIComponent(clean.slice('/categories/'.length))
     return `${cat} — 分类 — ${SITE_NAME}`
   }
   return SITE_NAME

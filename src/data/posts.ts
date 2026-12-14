@@ -234,8 +234,9 @@ export const allPosts: BlogPost[] = Object.entries(rawModules)
   })
 
 export function getPostBySlug(slug: string): BlogPost | undefined {
-  const decoded = decodeURIComponent(slug)
-  return allPosts.find((p) => p.slug === decoded || p.slug === slug)
+  const clean = slug.replace(/^\/+|\/+$/g, '')
+  const decoded = decodeURIComponent(clean)
+  return allPosts.find((p) => p.slug === decoded || p.slug === clean)
 }
 
 function buildTaxonomy(getter: (post: BlogPost) => string[]): TaxonomyCount[] {
