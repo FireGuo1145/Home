@@ -15,6 +15,36 @@ import {
 import { SearchModal } from '../components/SearchModal.tsx'
 import { MemorialDay } from '../components/MemorialDay.tsx'
 import { ContextMenu } from '../components/ContextMenu.tsx'
+import { getPostBySlug } from '../data/posts.ts'
+
+const SITE_NAME = 'FireGuoの小窝'
+
+function getDocumentTitle(pathname: string): string {
+  if (pathname === '/' || pathname === '') return `${SITE_NAME} — 沧海桑田，人也是`
+  if (pathname === '/projects') return `项目 — ${SITE_NAME}`
+  if (pathname === '/sites') return `我的网站 — ${SITE_NAME}`
+  if (pathname === '/status') return `网站状态检测 — ${SITE_NAME}`
+  if (pathname === '/links') return `友情链接 — ${SITE_NAME}`
+  if (pathname === '/archives' || pathname.startsWith('/archives/page/')) {
+    return `文章列表 — ${SITE_NAME}`
+  }
+  if (pathname.startsWith('/archives/')) {
+    const slug = pathname.slice('/archives/'.length)
+    const post = getPostBySlug(slug)
+    return post ? `${post.title} — ${SITE_NAME}` : `文章未找到 — ${SITE_NAME}`
+  }
+  if (pathname === '/tags') return `标签 — ${SITE_NAME}`
+  if (pathname.startsWith('/tags/')) {
+    const tag = decodeURIComponent(pathname.slice('/tags/'.length))
+    return `#${tag} — 标签 — ${SITE_NAME}`
+  }
+  if (pathname === '/categories') return `分类 — ${SITE_NAME}`
+  if (pathname.startsWith('/categories/')) {
+    const cat = decodeURIComponent(pathname.slice('/categories/'.length))
+    return `${cat} — 分类 — ${SITE_NAME}`
+  }
+  return SITE_NAME
+}
 
 interface NavItem {
   label: string
@@ -64,6 +94,10 @@ export function MainLayout() {
     }
     return p
   })()
+
+  useEffect(() => {
+    document.title = getDocumentTitle(location.pathname)
+  }, [location.pathname])
 
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
