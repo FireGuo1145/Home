@@ -5,6 +5,7 @@ import {
   ArrowUpRightIcon,
   BlogIcon,
   CodeIcon,
+  DriveIcon,
   GitBranchIcon,
   GithubIcon,
 } from '../components/Icons.tsx'
@@ -42,6 +43,14 @@ const sites: SiteItem[] = [
     icon: <BlogIcon size={24} />,
     accentBg: 'rgba(99, 102, 241, 0.12)',
     accentColor: '#6366f1',
+  },
+  {
+    title: '网盘',
+    url: 'https://pan.fireguo.com',
+    description: '存放我的资源。',
+    icon: <DriveIcon size={24} />,
+    accentBg: 'rgba(139, 92, 246, 0.12)',
+    accentColor: '#8b5cf6',
   },
   {
     title: '服务状态检测',

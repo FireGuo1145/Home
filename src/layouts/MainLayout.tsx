@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from '
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import {
   ActivityIcon,
+  DriveIcon,
   GithubIcon,
   GlobeIcon,
   HomeIcon,
@@ -51,6 +52,10 @@ interface NavItem {
   labelKey: TranslationKey
   path: string
   icon: ReactNode
+  /** 站外链接：新标签页打开，不走路由 */
+  external?: boolean
+  /** 悬停提示（仅对有说明的项展示） */
+  descKey?: TranslationKey
 }
 
 const navItems: NavItem[] = [
@@ -58,6 +63,13 @@ const navItems: NavItem[] = [
   { labelKey: 'navProjects', path: '/projects', icon: <GlobeIcon /> },
   { labelKey: 'navStatus', path: '/status', icon: <ActivityIcon size={18} /> },
   { labelKey: 'navLinks', path: '/links', icon: <LinksIcon /> },
+  {
+    labelKey: 'navNetdisk',
+    path: 'https://pan.fireguo.com',
+    icon: <DriveIcon />,
+    external: true,
+    descKey: 'netdiskDesc',
+  },
 ]
 
 type ThemeMode = 'light' | 'dark'
@@ -185,7 +197,12 @@ export function MainLayout() {
     setPreviewIndex(null)
 
     if (shouldNavigate && navItems[targetIndex] && targetIndex !== activeIndex) {
-      navigate(navItems[targetIndex].path)
+      const target = navItems[targetIndex]
+      if (target.external) {
+        window.open(target.path, '_blank', 'noopener,noreferrer')
+      } else {
+        navigate(target.path)
+      }
     }
   }
 
@@ -238,17 +255,36 @@ export function MainLayout() {
           </div>
 
           <nav className="sidebar-nav">
-            {navItems.map((item, idx) => (
-              <NavLink
-                key={item.path}
-                to={item.path}
-                end={item.path === '/'}
-                className={`nav-link${activeIndex === idx ? ' active' : ''}`}
-              >
-                {item.icon}
-                <span>{t(item.labelKey)}</span>
-              </NavLink>
-            ))}
+            {navItems.map((item, idx) => {
+              const className = `nav-link${activeIndex === idx ? ' active' : ''}`
+              const content = (
+                <>
+                  {item.icon}
+                  <span>{t(item.labelKey)}</span>
+                </>
+              )
+              return item.external ? (
+                <a
+                  key={item.path}
+                  href={item.path}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={className}
+                  title={item.descKey ? t(item.descKey) : undefined}
+                >
+                  {content}
+                </a>
+              ) : (
+                <NavLink
+                  key={item.path}
+                  to={item.path}
+                  end={item.path === '/'}
+                  className={className}
+                >
+                  {content}
+                </NavLink>
+              )
+            })}
           </nav>
         </div>
 
@@ -376,6 +412,7 @@ export function MainLayout() {
               type="button"
               className={`dock-item${displayIndex === idx ? ' active' : ''}`}
               aria-current={activeIndex === idx ? 'page' : undefined}
+              title={item.descKey ? t(item.descKey) : undefined}
             >
               {item.icon}
               <span>{t(item.labelKey)}</span>
