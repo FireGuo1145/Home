@@ -2397,6 +2397,23 @@ button {
   animation: ctxPop 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+.f12-toast {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 10002;
+  padding: 10px 18px;
+  border-radius: var(--radius-md);
+  background: var(--bg-dock);
+  backdrop-filter: blur(18px);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: var(--shadow-float);
+  animation: ctxPop 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 /* Centered Avatar Entry Splash */
 .entry-splash {
   position: fixed;

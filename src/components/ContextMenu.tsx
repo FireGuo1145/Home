@@ -24,6 +24,8 @@ export function ContextMenu({ theme, onToggleTheme, onOpenSearch }: ContextMenuP
   const { t } = useI18n()
   const menuRef = useRef<HTMLDivElement | null>(null)
   const [toast, setToast] = useState<string | null>(null)
+  const [f12Toast, setF12Toast] = useState(false)
+  const f12TimerRef = useRef<number | null>(null)
   const [menu, setMenu] = useState<MenuState>({
     open: false,
     x: 0,
@@ -86,6 +88,12 @@ export function ContextMenu({ theme, onToggleTheme, onOpenSearch }: ContextMenuP
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') closeMenu()
+      if (!import.meta.env.DEV && e.key === 'F12') {
+        e.preventDefault()
+        setF12Toast(true)
+        if (f12TimerRef.current) window.clearTimeout(f12TimerRef.current)
+        f12TimerRef.current = window.setTimeout(() => setF12Toast(false), 2200)
+      }
     }
 
     window.addEventListener('contextmenu', onContextMenu)
@@ -397,6 +405,7 @@ export function ContextMenu({ theme, onToggleTheme, onOpenSearch }: ContextMenuP
       )}
 
       {toast && <div className="ctx-toast">{toast}</div>}
+      {f12Toast && <div className="f12-toast">嘿，你在干什么喵！</div>}
     </>,
     document.body,
   )
