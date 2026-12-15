@@ -14,6 +14,7 @@ import {
 } from '../components/Icons.tsx'
 import { SearchModal } from '../components/SearchModal.tsx'
 import { ContextMenu } from '../components/ContextMenu.tsx'
+import { EntrySplash } from '../components/EntrySplash.tsx'
 import { getPostBySlug } from '../data/posts.ts'
 import { LANG_LABELS, useI18n, type TranslationKey } from '../i18n/index.tsx'
 
@@ -385,6 +386,7 @@ export function MainLayout() {
         </nav>
       </div>
       <SearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
+      <EntrySplash />
       <ContextMenu
         theme={theme}
         onToggleTheme={toggleTheme}

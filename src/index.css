@@ -90,13 +90,68 @@ button {
   cursor: pointer;
 }
 
-/* App Shell */
+/* Initial Site Entry Animation (plays once on app shell mount, never on route switch) */
 .app-shell {
   position: relative;
   display: flex;
   min-height: 100vh;
   background: var(--bg);
   overflow-x: clip;
+  animation: siteEntryFade 520ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.app-shell .sidebar {
+  animation: siteEntryLeft 540ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.app-shell .top-bar {
+  animation: siteEntryDown 480ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.app-shell .main-content {
+  animation: siteEntryUp 580ms cubic-bezier(0.22, 1, 0.36, 1) 60ms backwards;
+}
+
+@keyframes siteEntryFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes siteEntryLeft {
+  from {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes siteEntryDown {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes siteEntryUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* Ambient Animated Background Orbs */
@@ -710,47 +765,14 @@ button {
   display: flex;
   flex-direction: column;
   gap: 24px;
-  animation: pageEnter 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
-@keyframes pageEnter {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-.reveal {
-  animation: revealUp 520ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
-}
-
-.stagger-1 {
-  animation-delay: 40ms;
-}
-
-.stagger-2 {
-  animation-delay: 110ms;
-}
-
-.stagger-3 {
-  animation-delay: 180ms;
-}
-
+.reveal,
+.stagger-1,
+.stagger-2,
+.stagger-3,
 .stagger-4 {
-  animation-delay: 250ms;
-}
-
-@keyframes revealUp {
-  from {
-    opacity: 0;
-    transform: translateY(18px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  animation: none;
 }
 
 /* Mobile Floating Bottom Dock */
@@ -2340,6 +2362,66 @@ button {
   font-weight: 500;
   box-shadow: var(--shadow-float);
   animation: ctxPop 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Centered Avatar Entry Splash */
+.entry-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 10001;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg);
+  transition: opacity 440ms cubic-bezier(0.22, 1, 0.36, 1), transform 440ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.entry-splash.is-leaving {
+  opacity: 0;
+  transform: scale(1.04);
+  pointer-events: none;
+}
+
+.entry-splash-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  animation: splashAvatarIn 520ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.entry-splash-avatar-wrap {
+  padding: 4px;
+  border-radius: 28px;
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.45), rgba(16, 185, 129, 0.45));
+  box-shadow: var(--shadow-float);
+}
+
+.entry-splash-avatar {
+  display: block;
+  width: 88px;
+  height: 88px;
+  border-radius: 24px;
+  object-fit: cover;
+  background: var(--bg-elevated);
+}
+
+.entry-splash-title {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text);
+}
+
+@keyframes splashAvatarIn {
+  from {
+    opacity: 0;
+    transform: scale(0.76) translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
 }
 
 /* Timeline / Info List */
