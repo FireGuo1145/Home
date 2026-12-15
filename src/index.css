@@ -361,10 +361,35 @@ button {
 }
 
 .top-bar-actions {
+  /* 桌面端贴在顶栏右侧；移动端变成浮动按钮（见下方媒体查询） */
+  position: fixed;
+  top: 13px;
+  right: 40px;
+  z-index: 26;
   display: flex;
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
+}
+
+@media (max-width: 767px) {
+  .top-bar-actions {
+    top: auto;
+    right: 16px;
+    bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+    flex-direction: column;
+    gap: 10px;
+    z-index: 35;
+  }
+
+  .top-bar-actions .icon-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--bg-dock);
+    backdrop-filter: blur(18px);
+    box-shadow: var(--shadow-float);
+  }
 }
 
 .top-blog-link {

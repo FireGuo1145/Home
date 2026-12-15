@@ -299,7 +299,7 @@ export function MainLayout() {
         </div>
       </aside>
 
-      {/* 顶栏（桌面端与移动端通用，内置聚合搜索 + 语言/主题切换） */}
+      {/* 顶栏（桌面端与移动端通用，内置聚合搜索；语言/主题切换在下方） */}
       <header className="top-bar">
         <div className="top-bar-brand">
           <img
@@ -323,29 +323,30 @@ export function MainLayout() {
           <span className="top-search-placeholder">{t('searchPlaceholder')}</span>
           <kbd className="top-search-kbd">⌘K</kbd>
         </button>
-
-        <div className="top-bar-actions">
-          <button
-            type="button"
-            className="icon-btn"
-            onClick={cycleLang}
-            aria-label={t('switchLang')}
-            title={`${t('switchLang')} (中 / EN / 日)`}
-            style={{ fontSize: 12, fontWeight: 600, fontFamily: 'var(--font-mono)' }}
-          >
-            {LANG_LABELS[lang]}
-          </button>
-          <button
-            type="button"
-            className="icon-btn top-bar-theme-btn"
-            onClick={toggleTheme}
-            aria-label={theme === 'dark' ? t('themeToLight') : t('themeToDark')}
-            title={theme === 'dark' ? t('themeToLight') : t('themeToDark')}
-          >
-            {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
-          </button>
-        </div>
       </header>
+
+      {/* 语言 / 主题切换：桌面端贴在顶栏右侧，移动端为浮动按钮 */}
+      <div className="top-bar-actions">
+        <button
+          type="button"
+          className="icon-btn"
+          onClick={cycleLang}
+          aria-label={t('switchLang')}
+          title={`${t('switchLang')} (中 / EN / 日)`}
+          style={{ fontSize: 12, fontWeight: 600, fontFamily: 'var(--font-mono)' }}
+        >
+          {LANG_LABELS[lang]}
+        </button>
+        <button
+          type="button"
+          className="icon-btn top-bar-theme-btn"
+          onClick={toggleTheme}
+          aria-label={theme === 'dark' ? t('themeToLight') : t('themeToDark')}
+          title={theme === 'dark' ? t('themeToLight') : t('themeToDark')}
+        >
+          {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
+        </button>
+      </div>
 
       {/* 主内容区 */}
       <main className="main-content">
