@@ -13,7 +13,6 @@ import {
   XIcon,
 } from '../components/Icons.tsx'
 import { SearchModal } from '../components/SearchModal.tsx'
-import { MemorialDay } from '../components/MemorialDay.tsx'
 import { ContextMenu } from '../components/ContextMenu.tsx'
 import { getPostBySlug } from '../data/posts.ts'
 import { LANG_LABELS, useI18n, type TranslationKey } from '../i18n/index.tsx'
@@ -385,7 +384,6 @@ export function MainLayout() {
         </nav>
       </div>
       <SearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
-      <MemorialDay />
       <ContextMenu
         theme={theme}
         onToggleTheme={toggleTheme}
