@@ -1,8 +1,10 @@
 import { Link } from 'react-router'
 import { ArrowUpRightIcon } from './Icons.tsx'
 import { allPosts } from '../data/posts.ts'
+import { useI18n } from '../i18n/index.tsx'
 
 export function FeaturedPosts() {
+  const { t } = useI18n()
   const posts = allPosts.slice(0, 10)
 
   return (
@@ -21,7 +23,7 @@ export function FeaturedPosts() {
             FEATURED POSTS
           </p>
           <h2 className="card-title" style={{ marginBottom: 0 }}>
-            精选文章
+            {t('featuredTitle')}
           </h2>
         </div>
         <Link
@@ -29,7 +31,7 @@ export function FeaturedPosts() {
           className="btn btn-secondary"
           style={{ padding: '6px 14px', fontSize: 13 }}
         >
-          <span>全部文章</span>
+          <span>{t('allArticlesBtn')}</span>
           <ArrowUpRightIcon size={14} />
         </Link>
       </div>

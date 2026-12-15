@@ -3,10 +3,12 @@ import { Link, useLocation, useParams } from 'react-router'
 import { allPosts, getPostBySlug } from '../data/posts.ts'
 import { ImageLightbox } from '../components/ImageLightbox.tsx'
 import { TwikooComments } from '../components/TwikooComments.tsx'
+import { useI18n } from '../i18n/index.tsx'
 
 export function PostDetailPage() {
   const { slug = '' } = useParams()
   const location = useLocation()
+  const { t } = useI18n()
   const post = getPostBySlug(slug)
   const [lightboxImg, setLightboxImg] = useState<{ src: string; alt: string } | null>(null)
 
@@ -55,12 +57,12 @@ export function PostDetailPage() {
     return (
       <section className="card reveal stagger-1">
         <p className="eyebrow">404</p>
-        <h1 className="section-title">文章未找到</h1>
+        <h1 className="section-title">{t('postNotFound')}</h1>
         <p className="card-text" style={{ marginBottom: 20 }}>
-          未找到 slug 为 <code>{slug}</code> 的文章。
+          <code>{slug}</code>
         </p>
         <Link to="/archives" className="btn btn-primary">
-          返回文章归档
+          {t('backArchives')}
         </Link>
       </section>
     )
@@ -127,7 +129,7 @@ export function PostDetailPage() {
         {prevPost ? (
           <Link to={prevPost.permalink} className="card card-interactive post-nav-card">
             <span className="eyebrow" style={{ marginBottom: 4 }}>
-              上一篇
+              {t('prevPost')}
             </span>
             <span className="card-title" style={{ marginBottom: 0 }}>
               {prevPost.title}
@@ -144,7 +146,7 @@ export function PostDetailPage() {
             style={{ textAlign: 'right' }}
           >
             <span className="eyebrow" style={{ marginBottom: 4 }}>
-              下一篇
+              {t('nextPost')}
             </span>
             <span className="card-title" style={{ marginBottom: 0 }}>
               {nextPost.title}

@@ -4,6 +4,7 @@ import { RouterProvider } from 'react-router'
 import 'highlight.js/styles/github-dark.css'
 import './index.css'
 import { createClientRouter } from './router.tsx'
+import { I18nProvider } from './i18n/index.tsx'
 
 if ('scrollRestoration' in window.history) {
   window.history.scrollRestoration = 'manual'
@@ -14,7 +15,9 @@ const router = createClientRouter()
 const container = document.getElementById('root')!
 const app = (
   <StrictMode>
-    <RouterProvider router={router} />
+    <I18nProvider>
+      <RouterProvider router={router} />
+    </I18nProvider>
   </StrictMode>
 )
 

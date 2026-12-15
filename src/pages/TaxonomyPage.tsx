@@ -7,6 +7,7 @@ import {
   getPostsByCategory,
   getPostsByTag,
 } from '../data/posts.ts'
+import { useI18n } from '../i18n/index.tsx'
 
 interface TaxonomyPageProps {
   mode: 'tags' | 'categories'
@@ -14,6 +15,7 @@ interface TaxonomyPageProps {
 
 export function TaxonomyPage({ mode }: TaxonomyPageProps) {
   const { name } = useParams()
+  const { t } = useI18n()
   const activeName = name ? decodeURIComponent(name) : ''
   const isTag = mode === 'tags'
   const items = isTag ? allTags : allCategories
@@ -37,25 +39,31 @@ export function TaxonomyPage({ mode }: TaxonomyPageProps) {
         <div>
           <p className="eyebrow">{isTag ? 'TAGS' : 'CATEGORIES'}</p>
           <h1 className="section-title">
-            {activeName ? `${isTag ? '# ' : ''}${activeName}` : isTag ? '标签' : '分类'}
+            {activeName
+              ? `${isTag ? '# ' : ''}${activeName}`
+              : isTag
+                ? t('tagsBtn')
+                : t('categoriesBtn')}
           </h1>
           <p className="section-desc">
             {activeName
-              ? `共 ${posts.length} 篇文章`
-              : `共 ${items.length} 个${isTag ? '标签' : '分类'}，点击筛选对应文章。`}
+              ? t('totalPostsCount', { n: posts.length })
+              : isTag
+                ? t('totalTagsCount', { n: items.length })
+                : t('totalCatsCount', { n: items.length })}
           </p>
         </div>
 
         <div style={{ display: 'flex', gap: 8 }}>
           <Link to="/archives" className="btn btn-secondary" style={{ padding: '7px 14px', fontSize: 13 }}>
-            全部归档
+            {t('allArchiveBtn')}
           </Link>
           <Link
             to={isTag ? '/categories' : '/tags'}
             className="btn btn-secondary"
             style={{ padding: '7px 14px', fontSize: 13 }}
           >
-            {isTag ? '查看分类' : '查看标签'}
+            {isTag ? t('viewCategories') : t('viewTags')}
           </Link>
         </div>
       </div>
@@ -66,7 +74,7 @@ export function TaxonomyPage({ mode }: TaxonomyPageProps) {
             to={isTag ? '/tags' : '/categories'}
             className={`taxonomy-pill${!activeName ? ' active' : ''}`}
           >
-            <span>全部</span>
+            <span>{t('all')}</span>
             <span className="taxonomy-count">{allPosts.length}</span>
           </Link>
           {items.map((item) => (

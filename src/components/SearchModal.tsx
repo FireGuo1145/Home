@@ -4,6 +4,7 @@ import { ArrowUpRightIcon, BlogIcon, GitBranchIcon, GithubIcon, SearchIcon } fro
 import { fetchFeaturedRepos, fetchUserOtherRepos } from '../data/repos.ts'
 import { allPosts } from '../data/posts.ts'
 import { readCache, writeCache } from '../utils/cache.ts'
+import { useI18n } from '../i18n/index.tsx'
 
 const FIRETEA_CACHE_KEY = 'firetea_repos_v1'
 const REPO_TTL_MS = 60 * 60 * 1000 // 1 小时
@@ -141,6 +142,7 @@ interface SearchModalProps {
 
 export function SearchModal({ open, onClose }: SearchModalProps) {
   const navigate = useNavigate()
+  const { t } = useI18n()
   const [query, setQuery] = useState('')
   const [items, setItems] = useState<SearchItem[]>(cachedItems ?? [])
   const [loading, setLoading] = useState(false)
@@ -244,7 +246,7 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
             ref={inputRef}
             type="text"
             className="search-modal-input"
-            placeholder="搜索博客文章、GitHub 项目、FireTea 仓库..."
+            placeholder={t('searchModalPlaceholder')}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -254,19 +256,19 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
         </div>
 
         <div className="search-modal-body">
-          {loading && <div className="search-modal-empty">正在加载数据...</div>}
+          {loading && <div className="search-modal-empty">{t('searchLoading')}</div>}
 
           {!loading && error && (
-            <div className="search-modal-empty">暂时无法获取搜索数据，请稍后再试。</div>
+            <div className="search-modal-empty">{t('searchError')}</div>
           )}
 
           {!loading && !error && flatResults.length === 0 && (
-            <div className="search-modal-empty">没有找到与 “{query}” 相关的内容</div>
+            <div className="search-modal-empty">{t('searchEmpty', { q: query })}</div>
           )}
 
           {!loading && !error && blogResults.length > 0 && (
             <div className="search-group">
-              <div className="search-group-title">博客</div>
+              <div className="search-group-title">{t('searchGroupBlog')}</div>
               {blogResults.map((item, idx) => (
                 <a
                   key={item.id}
@@ -374,10 +376,10 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
         <div className="search-modal-footer">
           <span className="search-footer-hint">
             <kbd>↑</kbd>
-            <kbd>↓</kbd> 导航
+            <kbd>↓</kbd> {t('searchNavHint')}
           </span>
           <span className="search-footer-hint">
-            <kbd>↵</kbd> 选择
+            <kbd>↵</kbd> {t('searchSelectHint')}
           </span>
         </div>
       </div>

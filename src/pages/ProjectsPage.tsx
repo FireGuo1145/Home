@@ -17,6 +17,7 @@ import {
   fetchUserOtherRepos,
   type GitHubRepoItem,
 } from '../data/repos.ts'
+import { useI18n } from '../i18n/index.tsx'
 
 export type ProjectTab = 'repos' | 'sites' | 'articles'
 
@@ -69,6 +70,7 @@ const sites: SiteItem[] = [
 ]
 
 export function ProjectsPage({ activeTab = 'repos' }: ProjectsPageProps) {
+  const { t } = useI18n()
   const tab = activeTab
   const [featuredRepos, setFeaturedRepos] = useState<GitHubRepoItem[]>(INITIAL_FEATURED_REPOS)
   const [otherRepos, setOtherRepos] = useState<GitHubRepoItem[]>([])
@@ -116,16 +118,16 @@ export function ProjectsPage({ activeTab = 'repos' }: ProjectsPageProps) {
       >
         <div>
           <p className="eyebrow">PROJECTS &amp; SITES</p>
-          <h1 className="section-title">项目</h1>
-          <p className="section-desc">我的开源仓库、个人网站与博客文章。</p>
+          <h1 className="section-title">{t('projectsTitle')}</h1>
+          <p className="section-desc">{t('projectsDesc')}</p>
         </div>
 
-        <div className="segment-tabs" role="tablist" aria-label="项目分类">
+        <div className="segment-tabs" role="tablist" aria-label={t('projectsTitle')}>
           {(
             [
-              { key: 'repos', label: '我的项目', to: '/projects' },
-              { key: 'sites', label: '我的网站', to: '/sites' },
-              { key: 'articles', label: '文章列表', to: '/archives' },
+              { key: 'repos', label: t('tabRepos'), to: '/projects' },
+              { key: 'sites', label: t('tabSites'), to: '/sites' },
+              { key: 'articles', label: t('tabArticles'), to: '/archives' },
             ] as const
           ).map((item) => (
             <Link

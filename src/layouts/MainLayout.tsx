@@ -16,6 +16,7 @@ import { SearchModal } from '../components/SearchModal.tsx'
 import { MemorialDay } from '../components/MemorialDay.tsx'
 import { ContextMenu } from '../components/ContextMenu.tsx'
 import { getPostBySlug } from '../data/posts.ts'
+import { LANG_LABELS, useI18n, type TranslationKey } from '../i18n/index.tsx'
 
 const SITE_NAME = 'FireGuoの小窝'
 
@@ -48,16 +49,16 @@ function getDocumentTitle(pathname: string): string {
 }
 
 interface NavItem {
-  label: string
+  labelKey: TranslationKey
   path: string
   icon: ReactNode
 }
 
 const navItems: NavItem[] = [
-  { label: '概览', path: '/', icon: <HomeIcon /> },
-  { label: '项目', path: '/projects', icon: <GlobeIcon /> },
-  { label: '状态', path: '/status', icon: <ActivityIcon size={18} /> },
-  { label: '友链', path: '/links', icon: <LinksIcon /> },
+  { labelKey: 'navOverview', path: '/', icon: <HomeIcon /> },
+  { labelKey: 'navProjects', path: '/projects', icon: <GlobeIcon /> },
+  { labelKey: 'navStatus', path: '/status', icon: <ActivityIcon size={18} /> },
+  { labelKey: 'navLinks', path: '/links', icon: <LinksIcon /> },
 ]
 
 type ThemeMode = 'light' | 'dark'
@@ -72,6 +73,7 @@ function getInitialTheme(): ThemeMode {
 export function MainLayout() {
   const location = useLocation()
   const navigate = useNavigate()
+  const { lang, cycleLang, t } = useI18n()
   const [theme, setTheme] = useState<ThemeMode>('light')
   const [themeReady, setThemeReady] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
@@ -229,10 +231,10 @@ export function MainLayout() {
       <aside className="sidebar" aria-label="主导航">
         <div>
           <div className="sidebar-profile">
-            <img src="/logo.webp" alt="FireGuoの小窝" className="avatar-img" />
+            <img src="/logo.webp" alt={t('siteName')} className="avatar-img" />
             <div>
-              <div className="profile-name">FireGuoの小窝</div>
-              <div className="profile-role">沧海桑田，人也是</div>
+              <div className="profile-name">{t('siteName')}</div>
+              <div className="profile-role">{t('siteDesc')}</div>
             </div>
           </div>
 
@@ -245,7 +247,7 @@ export function MainLayout() {
                 className={`nav-link${activeIndex === idx ? ' active' : ''}`}
               >
                 {item.icon}
-                <span>{item.label}</span>
+                <span>{t(item.labelKey)}</span>
               </NavLink>
             ))}
           </nav>
@@ -254,7 +256,7 @@ export function MainLayout() {
         <div className="sidebar-footer">
           <div className="status-pill">
             <span className="status-dot" />
-            <span>探索开源世界中</span>
+            <span>{t('statusPill')}</span>
           </div>
           <div className="social-row">
             <a
@@ -298,40 +300,52 @@ export function MainLayout() {
         </div>
       </aside>
 
-      {/* 顶栏（桌面端与移动端通用，内置博客搜索） */}
+      {/* 顶栏（桌面端与移动端通用，内置聚合搜索 + 语言/主题切换） */}
       <header className="top-bar">
         <div className="top-bar-brand">
           <img
             src="/logo.webp"
-            alt="FireGuoの小窝"
+            alt={t('siteName')}
             className="avatar-img"
             style={{ width: 32, height: 32, borderRadius: 10 }}
           />
-          <span style={{ fontWeight: 600, fontSize: 15 }}>FireGuoの小窝</span>
+          <span style={{ fontWeight: 600, fontSize: 15 }}>{t('siteName')}</span>
         </div>
 
         <button
           type="button"
           className="top-search-trigger"
           onClick={() => setSearchOpen(true)}
-          aria-label="打开博客搜索"
+          aria-label={t('searchPlaceholder')}
         >
           <span className="top-search-icon" aria-hidden="true">
             <SearchIcon size={15} />
           </span>
-          <span className="top-search-placeholder">搜索博客与仓库...</span>
+          <span className="top-search-placeholder">{t('searchPlaceholder')}</span>
           <kbd className="top-search-kbd">⌘K</kbd>
         </button>
 
-        <button
-          type="button"
-          className="icon-btn top-bar-theme-btn"
-          onClick={toggleTheme}
-          aria-label={theme === 'dark' ? '切换浅色模式' : '切换深色模式'}
-          title={theme === 'dark' ? '切换浅色模式' : '切换深色模式'}
-        >
-          {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
-        </button>
+        <div className="top-bar-actions">
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={cycleLang}
+            aria-label={t('switchLang')}
+            title={`${t('switchLang')} (中 / EN / 日)`}
+            style={{ fontSize: 12, fontWeight: 600, fontFamily: 'var(--font-mono)' }}
+          >
+            {LANG_LABELS[lang]}
+          </button>
+          <button
+            type="button"
+            className="icon-btn top-bar-theme-btn"
+            onClick={toggleTheme}
+            aria-label={theme === 'dark' ? t('themeToLight') : t('themeToDark')}
+            title={theme === 'dark' ? t('themeToLight') : t('themeToDark')}
+          >
+            {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
+          </button>
+        </div>
       </header>
 
       {/* 主内容区 */}
@@ -365,7 +379,7 @@ export function MainLayout() {
               aria-current={activeIndex === idx ? 'page' : undefined}
             >
               {item.icon}
-              <span>{item.label}</span>
+              <span>{t(item.labelKey)}</span>
             </button>
           ))}
         </nav>

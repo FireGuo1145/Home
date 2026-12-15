@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useI18n } from '../i18n/index.tsx'
 
 interface SkillItem {
   name: string
@@ -30,6 +31,7 @@ const row1 = skills.slice(0, 6)
 const row2 = skills.slice(5)
 
 export function SkillsCard() {
+  const { t } = useI18n()
   const [expanded, setExpanded] = useState(false)
 
   return (
@@ -39,9 +41,9 @@ export function SkillsCard() {
     >
       <div className="skills-head">
         <p className="eyebrow" style={{ marginBottom: 4 }}>
-          技能
+          {t('skillsEyebrow')}
         </p>
-        <h2 className="skills-title">擅长的或会的</h2>
+        <h2 className="skills-title">{t('skillsTitle')}</h2>
       </div>
 
       <div className="skills-stage">

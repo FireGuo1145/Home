@@ -3,13 +3,7 @@ import { createPortal } from 'react-dom'
 import { Link } from 'react-router'
 import { ArrowUpRightIcon, BlogIcon, GithubIcon, MailIcon, XIcon } from '../components/Icons.tsx'
 import { SkillsCard } from '../components/SkillsCard.tsx'
-
-const infoCards = [
-  { icon: '🧠', label: 'MBTI', value: 'INTP', sub: '逻辑学家 · 喜欢刨根问底' },
-  { icon: '🔧', label: 'BUILDING', value: '工具与框架', sub: '从零构建有趣应用' },
-  { icon: '🚀', label: 'COMMUNITY', value: '开源探索者', sub: '积极拥抱开源世界' },
-  { icon: '🌱', label: 'MINDSET', value: '持续学习', sub: '探索更多技术可能' },
-]
+import { useI18n } from '../i18n/index.tsx'
 
 const bioParagraphs = [
   '本人身高 175，体重不详（减肥中）。',
@@ -21,7 +15,15 @@ const bioParagraphs = [
 ]
 
 export function HomePage() {
+  const { t } = useI18n()
   const [ocZoomOpen, setOcZoomOpen] = useState(false)
+
+  const localizedCards = [
+    { icon: '🧠', label: 'MBTI', value: 'INTP', sub: t('cardMbtiSub') },
+    { icon: '🔧', label: 'BUILDING', value: t('cardBuildVal'), sub: t('cardBuildSub') },
+    { icon: '🚀', label: 'COMMUNITY', value: t('cardCommVal'), sub: t('cardCommSub') },
+    { icon: '🌱', label: 'MINDSET', value: t('cardMindVal'), sub: t('cardMindSub') },
+  ]
   const [ocScale, setOcScale] = useState(1)
   const [ocOffset, setOcOffset] = useState({ x: 0, y: 0 })
   const [ocDragging, setOcDragging] = useState(false)
@@ -136,20 +138,18 @@ export function HomePage() {
   return (
     <>
       <section className="card card-interactive reveal stagger-1">
-        <p className="eyebrow">开发者 · Linux 爱好者 · 开源技术爱好者</p>
+        <p className="eyebrow">{t('heroEyebrow')}</p>
         <h1 className="hero-title">Hi there, I&apos;m FireGuo 👋</h1>
-        <p className="hero-subtitle">
-          热爱编程与开源技术，喜欢折腾 Linux、研究底层原理，也喜欢从零开始构建有趣的项目！
-        </p>
+        <p className="hero-subtitle">{t('heroSubtitle')}</p>
 
         <div className="btn-row">
           <Link to="/projects" className="btn btn-primary">
-            <span>查看项目</span>
+            <span>{t('btnViewProjects')}</span>
             <ArrowUpRightIcon />
           </Link>
           <Link to="/archives" className="btn btn-secondary">
             <BlogIcon size={16} />
-            <span>文章</span>
+            <span>{t('btnArticles')}</span>
           </Link>
           <a
             href="https://github.com/FireGuo1145"
@@ -178,7 +178,7 @@ export function HomePage() {
 
       {/* 个人信息小卡片 */}
       <section className="mini-card-grid">
-        {infoCards.map((item, idx) => (
+        {localizedCards.map((item, idx) => (
           <div
             key={item.label}
             className={`mini-card reveal stagger-${Math.min((idx % 4) + 1, 4)}`}
@@ -198,7 +198,7 @@ export function HomePage() {
       {/* 个人自述（默认展开，位于底部） */}
       <section className="card card-interactive reveal stagger-4" style={{ padding: '24px 26px' }}>
         <p className="eyebrow" style={{ marginBottom: 12 }}>
-          ABOUT ME · 碎碎念
+          {t('bioEyebrow')}
         </p>
         <div className="bio-content">
           {bioParagraphs.map((line, idx) => (
@@ -212,7 +212,7 @@ export function HomePage() {
       {/* 自设图（点击放大预览） */}
       <section className="card card-interactive reveal stagger-4" style={{ padding: 20 }}>
         <p className="eyebrow" style={{ marginBottom: 12 }}>
-          PERSONA · 自设（点击放大）
+          {t('personaEyebrow')}
         </p>
         <img
           src="/oc.webp"

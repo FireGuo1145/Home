@@ -2,10 +2,12 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { ArrowUpRightIcon } from './Icons.tsx'
 import { allCategories, allPosts, allTags } from '../data/posts.ts'
+import { useI18n } from '../i18n/index.tsx'
 
 const PAGE_SIZE = 8
 
 export function PaginatedPosts() {
+  const { t } = useI18n()
   const [page, setPage] = useState(1)
   const totalPages = Math.max(1, Math.ceil(allPosts.length / PAGE_SIZE))
   const currentPosts = useMemo(
@@ -30,7 +32,7 @@ export function PaginatedPosts() {
             ARTICLES
           </p>
           <h2 className="card-title" style={{ marginBottom: 0 }}>
-            文章列表 ({allPosts.length})
+            {t('articlesListTitle')} ({allPosts.length})
           </h2>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
@@ -39,14 +41,16 @@ export function PaginatedPosts() {
             className="btn btn-secondary"
             style={{ padding: '6px 14px', fontSize: 13 }}
           >
-            分类 ({allCategories.length})
+            {t('categoriesBtn')} ({allCategories.length})
           </Link>
           <Link
             to="/tags"
             className="btn btn-secondary"
             style={{ padding: '6px 14px', fontSize: 13 }}
           >
-            <span>全部标签 ({allTags.length})</span>
+            <span>
+              {t('allTagsBtn')} ({allTags.length})
+            </span>
             <ArrowUpRightIcon size={14} />
           </Link>
         </div>
@@ -106,7 +110,7 @@ export function PaginatedPosts() {
                 disabled={page <= 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
               >
-                上一页
+                {t('prevPage')}
               </button>
               <div className="pagination-pages">
                 {Array.from({ length: totalPages }, (_, i) => i + 1).map((num) => (
@@ -126,7 +130,7 @@ export function PaginatedPosts() {
                 disabled={page >= totalPages}
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
               >
-                下一页
+                {t('nextPage')}
               </button>
             </div>
           )}

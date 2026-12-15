@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router'
+import { useI18n } from '../i18n/index.tsx'
 
 interface ContextMenuProps {
   theme: 'light' | 'dark'
@@ -20,6 +21,7 @@ interface MenuState {
 
 export function ContextMenu({ theme, onToggleTheme, onOpenSearch }: ContextMenuProps) {
   const navigate = useNavigate()
+  const { t } = useI18n()
   const menuRef = useRef<HTMLDivElement | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   const [menu, setMenu] = useState<MenuState>({
@@ -199,26 +201,26 @@ export function ContextMenu({ theme, onToggleTheme, onOpenSearch }: ContextMenuP
               {menu.selectedText && (
                 <>
                   <button type="button" className="ctx-item" role="menuitem" onClick={handleCut}>
-                    <span>剪切</span>
+                    <span>{t('ctxCut')}</span>
                     <kbd>⌘X</kbd>
                   </button>
                   <button
                     type="button"
                     className="ctx-item"
                     role="menuitem"
-                    onClick={() => copyText(menu.selectedText, '已复制')}
+                    onClick={() => copyText(menu.selectedText, t('ctxCopy'))}
                   >
-                    <span>复制</span>
+                    <span>{t('ctxCopy')}</span>
                     <kbd>⌘C</kbd>
                   </button>
                 </>
               )}
               <button type="button" className="ctx-item" role="menuitem" onClick={handlePaste}>
-                <span>粘贴</span>
+                <span>{t('ctxPaste')}</span>
                 <kbd>⌘V</kbd>
               </button>
               <button type="button" className="ctx-item" role="menuitem" onClick={handleSelectAll}>
-                <span>全选</span>
+                <span>{t('ctxSelectAll')}</span>
                 <kbd>⌘A</kbd>
               </button>
               <div className="ctx-divider" />
@@ -232,9 +234,9 @@ export function ContextMenu({ theme, onToggleTheme, onOpenSearch }: ContextMenuP
                 type="button"
                 className="ctx-item"
                 role="menuitem"
-                onClick={() => copyText(menu.selectedText, '已复制选中文本')}
+                onClick={() => copyText(menu.selectedText, t('ctxCopySelected'))}
               >
-                <span>复制选中文本</span>
+                <span>{t('ctxCopySelected')}</span>
                 <kbd>⌘C</kbd>
               </button>
               <div className="ctx-divider" />
@@ -254,16 +256,16 @@ export function ContextMenu({ theme, onToggleTheme, onOpenSearch }: ContextMenuP
                   window.open(src, '_blank', 'noopener,noreferrer')
                 }}
               >
-                <span>新标签页看原图</span>
+                <span>{t('ctxViewImage')}</span>
                 <span>↗</span>
               </button>
               <button
                 type="button"
                 className="ctx-item"
                 role="menuitem"
-                onClick={() => copyText(menu.imageSrc!, '已复制图片地址')}
+                onClick={() => copyText(menu.imageSrc!, t('ctxCopyImage'))}
               >
-                <span>复制图片地址</span>
+                <span>{t('ctxCopyImage')}</span>
               </button>
               <button
                 type="button"
@@ -271,7 +273,7 @@ export function ContextMenu({ theme, onToggleTheme, onOpenSearch }: ContextMenuP
                 role="menuitem"
                 onClick={() => handleDownloadImage(menu.imageSrc!)}
               >
-                <span>保存图片</span>
+                <span>{t('ctxSaveImage')}</span>
                 <span>↓</span>
               </button>
               <div className="ctx-divider" />
@@ -291,16 +293,16 @@ export function ContextMenu({ theme, onToggleTheme, onOpenSearch }: ContextMenuP
                   window.open(href, '_blank', 'noopener,noreferrer')
                 }}
               >
-                <span>新标签页打开</span>
+                <span>{t('ctxOpenNewTab')}</span>
                 <span>↗</span>
               </button>
               <button
                 type="button"
                 className="ctx-item"
                 role="menuitem"
-                onClick={() => copyText(menu.linkHref!, '已复制链接地址')}
+                onClick={() => copyText(menu.linkHref!, t('ctxCopyLink'))}
               >
-                <span>复制链接地址</span>
+                <span>{t('ctxCopyLink')}</span>
               </button>
               <div className="ctx-divider" />
             </>
@@ -364,7 +366,7 @@ export function ContextMenu({ theme, onToggleTheme, onOpenSearch }: ContextMenuP
               onOpenSearch()
             }}
           >
-            <span>聚合搜索</span>
+            <span>{t('ctxSearch')}</span>
             <kbd>⌘K</kbd>
           </button>
 
@@ -372,9 +374,9 @@ export function ContextMenu({ theme, onToggleTheme, onOpenSearch }: ContextMenuP
             type="button"
             className="ctx-item"
             role="menuitem"
-            onClick={() => copyText(window.location.href, '已复制当前页面链接')}
+            onClick={() => copyText(window.location.href, t('ctxCopyPageUrl'))}
           >
-            <span>复制当前链接</span>
+            <span>{t('ctxCopyPageUrl')}</span>
           </button>
 
           <button
@@ -386,11 +388,11 @@ export function ContextMenu({ theme, onToggleTheme, onOpenSearch }: ContextMenuP
               onToggleTheme()
             }}
           >
-            <span>{theme === 'dark' ? '切换浅色模式' : '切换深色模式'}</span>
+            <span>{theme === 'dark' ? t('themeToLight') : t('themeToDark')}</span>
             <span>{theme === 'dark' ? '☀' : '☾'}</span>
           </button>
 
-          <div className="ctx-footer-tip">Shift + 右键打开原生菜单</div>
+          <div className="ctx-footer-tip">{t('ctxNativeTip')}</div>
         </div>
       )}
 

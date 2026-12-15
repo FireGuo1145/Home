@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router'
+import { useI18n } from '../i18n/index.tsx'
 
 declare global {
   interface Window {
@@ -42,6 +43,7 @@ const DEFAULT_TWIKOO_ENV_ID = 'https://comment.fireguo.com/'
 
 export function TwikooComments() {
   const location = useLocation()
+  const { t } = useI18n()
   const sectionRef = useRef<HTMLElement | null>(null)
   const containerRef = useRef<HTMLDivElement | null>(null)
   const [shouldLoad, setShouldLoad] = useState(false)
@@ -108,22 +110,22 @@ export function TwikooComments() {
         COMMENTS
       </p>
       <h2 className="card-title" style={{ marginBottom: 16 }}>
-        评论
+        {t('commentsTitle')}
       </h2>
 
       {status === 'idle' && (
         <div className="heatmap-skeleton" style={{ marginTop: 0 }}>
-          滚动到此处自动加载评论区...
+          {t('commentsIdle')}
         </div>
       )}
       {status === 'loading' && (
         <div className="heatmap-skeleton" style={{ marginTop: 0 }}>
-          正在加载评论区...
+          {t('commentsLoading')}
         </div>
       )}
       {status === 'error' && (
         <div className="heatmap-skeleton" style={{ marginTop: 0 }}>
-          评论区加载失败，请稍后刷新重试。
+          {t('commentsError')}
         </div>
       )}
       <div

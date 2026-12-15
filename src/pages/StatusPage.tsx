@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ArrowUpRightIcon } from '../components/Icons.tsx'
+import { useI18n } from '../i18n/index.tsx'
 
 interface Monitor {
   id: number
@@ -74,6 +75,7 @@ function getStatusMeta(status?: number) {
 }
 
 export function StatusPage() {
+  const { t } = useI18n()
   const [pageData, setPageData] = useState<StatusPageResponse | null>(null)
   const [hbData, setHbData] = useState<HeartbeatResponse | null>(null)
   const [loading, setLoading] = useState(true)
@@ -119,20 +121,20 @@ export function StatusPage() {
   const overallCls = downCount > 0 ? 'down' : maintCount > 0 || activeMaintenances.length > 0 ? 'maint' : 'up'
   const overallText =
     downCount > 0
-      ? `有 ${downCount} 项服务异常`
+      ? t('statusDownCount', { n: downCount })
       : maintCount > 0
-        ? `有 ${maintCount} 项服务维护中`
+        ? t('statusMaintCount', { n: maintCount })
         : activeMaintenances.length > 0
-          ? '计划维护进行中'
-          : '所有服务运行正常'
+          ? t('statusMaintActive')
+          : t('statusAllUp')
 
   return (
     <>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 12, flexWrap: 'wrap' }}>
         <div>
           <p className="eyebrow">SERVICE STATUS</p>
-          <h1 className="section-title">网站状态检测</h1>
-          {updatedAt && <p className="section-desc">更新于 {updatedAt}</p>}
+          <h1 className="section-title">{t('statusTitle')}</h1>
+          {updatedAt && <p className="section-desc">{t('updatedAt', { time: updatedAt })}</p>}
         </div>
 
         <div style={{ display: 'flex', gap: 8 }}>
@@ -142,7 +144,7 @@ export function StatusPage() {
             onClick={() => void load()}
             disabled={loading}
           >
-            {loading ? '刷新中...' : '刷新'}
+            {loading ? t('refreshing') : t('refresh')}
           </button>
           <a
             href="https://uptime.fireguo.com"
@@ -150,7 +152,7 @@ export function StatusPage() {
             rel="noreferrer"
             className="btn btn-primary"
           >
-            <span>原站</span>
+            <span>{t('originSite')}</span>
             <ArrowUpRightIcon />
           </a>
         </div>
