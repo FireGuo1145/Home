@@ -2370,3 +2370,19 @@ button {
   color: var(--text-muted);
   flex-shrink: 0;
 }
+
+/* KaTeX 公式 */
+.math-block {
+  margin: 1.2em 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  text-align: center;
+}
+
+.math-block .katex-display {
+  margin: 0;
+}
+
+.markdown-body .katex {
+  font-size: 1.05em;
+}

@@ -1,5 +1,52 @@
 import { marked } from 'marked'
 import hljs from 'highlight.js/lib/common'
+import katex from 'katex'
+
+function renderKatex(tex: string, displayMode: boolean): string {
+  return katex.renderToString(tex, {
+    displayMode,
+    throwOnError: false,
+    strict: 'ignore',
+  })
+}
+
+// 支持 $...$ 行内公式与 $$...$$ 独立公式
+marked.use({
+  extensions: [
+    {
+      name: 'blockMath',
+      level: 'block',
+      start(src: string) {
+        const idx = src.indexOf('$$')
+        return idx === -1 ? undefined : idx
+      },
+      tokenizer(src: string) {
+        const match = /^\$\$([\s\S]+?)\$\$(?:\n|$)/.exec(src)
+        if (!match) return undefined
+        return { type: 'blockMath', raw: match[0], text: match[1].trim(), displayMode: true }
+      },
+      renderer(token) {
+        return `<div class="math-block">${renderKatex(token.text, true)}</div>`
+      },
+    },
+    {
+      name: 'inlineMath',
+      level: 'inline',
+      start(src: string) {
+        const idx = src.indexOf('$')
+        return idx === -1 ? undefined : idx
+      },
+      tokenizer(src: string) {
+        const match = /^\$(?!\$)((?:\\.|[^$\\\n])+?)\$(?!\$)/.exec(src)
+        if (!match) return undefined
+        return { type: 'inlineMath', raw: match[0], text: match[1].trim() }
+      },
+      renderer(token) {
+        return renderKatex(token.text, false)
+      },
+    },
+  ],
+})
 
 function decodeHtmlEntities(str: string): string {
   return str
