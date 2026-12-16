@@ -41,9 +41,19 @@ function loadTwikooScript(): Promise<void> {
 
 const DEFAULT_TWIKOO_ENV_ID = 'https://comment.fireguo.com/'
 
-export function TwikooComments() {
+interface TwikooCommentsProps {
+  /** 评论所属路径，默认当前路由 pathname */
+  path?: string
+  /** 卡片标题，默认「评论」 */
+  title?: string
+  /** 卡片小标题，默认 COMMENTS */
+  eyebrow?: string
+}
+
+export function TwikooComments({ path, title, eyebrow }: TwikooCommentsProps = {}) {
   const location = useLocation()
   const { t } = useI18n()
+  const commentPath = path ?? location.pathname
   const sectionRef = useRef<HTMLElement | null>(null)
   const containerRef = useRef<HTMLDivElement | null>(null)
   const [shouldLoad, setShouldLoad] = useState(false)
@@ -54,7 +64,7 @@ export function TwikooComments() {
   useEffect(() => {
     setShouldLoad(false)
     setStatus('idle')
-  }, [location.pathname])
+  }, [commentPath])
 
   useEffect(() => {
     if (shouldLoad || !sectionRef.current) return
@@ -73,7 +83,7 @@ export function TwikooComments() {
     )
     observer.observe(sectionRef.current)
     return () => observer.disconnect()
-  }, [shouldLoad, location.pathname])
+  }, [shouldLoad, commentPath])
 
   useEffect(() => {
     if (!shouldLoad || !envId || !containerRef.current) return
@@ -88,7 +98,7 @@ export function TwikooComments() {
         return window.twikoo.init({
           envId,
           el: containerRef.current,
-          path: location.pathname,
+          path: commentPath,
           lang: 'zh-CN',
         })
       })
@@ -102,15 +112,15 @@ export function TwikooComments() {
     return () => {
       cancelled = true
     }
-  }, [shouldLoad, envId, location.pathname])
+  }, [shouldLoad, envId, commentPath])
 
   return (
     <section ref={sectionRef} className="card reveal stagger-3">
       <p className="eyebrow" style={{ marginBottom: 4 }}>
-        COMMENTS
+        {eyebrow ?? 'COMMENTS'}
       </p>
       <h2 className="card-title" style={{ marginBottom: 16 }}>
-        {t('commentsTitle')}
+        {title ?? t('commentsTitle')}
       </h2>
 
       {status === 'idle' && (

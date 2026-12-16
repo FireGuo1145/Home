@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ArrowUpRightIcon, GithubIcon } from '../components/Icons.tsx'
 import { friendLinks } from '../data/links.js'
 import { FriendsMoments } from '../components/FriendsMoments.tsx'
+import { TwikooComments } from '../components/TwikooComments.tsx'
 import { useI18n } from '../i18n/index.tsx'
 
 const NEW_LINK_ISSUE_URL =
@@ -28,7 +29,7 @@ async function checkSiteReachable(url: string, timeoutMs = 6000): Promise<boolea
 
 export function LinksPage() {
   const { t } = useI18n()
-  const [tab, setTab] = useState<'links' | 'moments'>('links')
+  const [tab, setTab] = useState<'links' | 'moments' | 'guestbook'>('links')
   const [statusMap, setStatusMap] = useState<Record<string, ReachStatus>>(() =>
     Object.fromEntries(friendLinks.map((l) => [l.url, 'checking' as const])),
   )
@@ -84,6 +85,15 @@ export function LinksPage() {
             onClick={() => setTab('moments')}
           >
             {t('tabMoments')}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'guestbook'}
+            className={`segment-tab${tab === 'guestbook' ? ' active' : ''}`}
+            onClick={() => setTab('guestbook')}
+          >
+            {t('tabGuestbook')}
           </button>
         </div>
       </div>
@@ -218,8 +228,13 @@ export function LinksPage() {
             </div>
           </section>
         </>
-      ) : (
+      ) : tab === 'moments' ? (
         <FriendsMoments />
+      ) : (
+        <>
+          <p className="section-desc">{t('guestbookDesc')}</p>
+          <TwikooComments path="/guestbook" eyebrow="GUESTBOOK" title={t('tabGuestbook')} />
+        </>
       )}
     </>
   )
