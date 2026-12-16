@@ -15,7 +15,7 @@ declare global {
   }
 }
 
-const TWIKOO_CDN = 'https://cdn.staticfile.net/twikoo/1.6.44/twikoo.all.min.js'
+const TWIKOO_CDN = 'https://cdn.staticfile.net/twikoo/2.0.20/twikoo.all.min.js'
 
 function loadTwikooScript(): Promise<void> {
   if (window.twikoo) return Promise.resolve()
