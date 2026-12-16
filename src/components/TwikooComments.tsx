@@ -15,28 +15,55 @@ declare global {
   }
 }
 
-const TWIKOO_CDN = 'https://cdn.staticfile.net/twikoo/2.0.20/twikoo.all.min.js'
+// 非腾讯云云开发部署用 twikoo.min.js（比 twikoo.all.min.js 小很多），按官方推荐顺序准备镜像
+const TWIKOO_CDN_LIST = [
+  'https://registry.npmmirror.com/twikoo/2.0.20/files/dist/twikoo.min.js',
+  'https://s4.zstatic.net/npm/twikoo@2.0.20/dist/twikoo.min.js',
+  'https://cdn.jsdelivr.net/npm/twikoo@2.0.20/dist/twikoo.min.js',
+]
 
-function loadTwikooScript(): Promise<void> {
-  if (window.twikoo) return Promise.resolve()
-  const existing = document.querySelector<HTMLScriptElement>('script[data-twikoo-sdk]')
-  if (existing) {
-    return new Promise((resolve, reject) => {
-      existing.addEventListener('load', () => resolve(), { once: true })
-      existing.addEventListener('error', () => reject(new Error('Twikoo load failed')), {
-        once: true,
-      })
-    })
-  }
+let twikooScriptPromise: Promise<void> | null = null
+
+function loadScript(src: string): Promise<void> {
   return new Promise((resolve, reject) => {
     const script = document.createElement('script')
-    script.src = TWIKOO_CDN
+    script.src = src
     script.async = true
     script.dataset.twikooSdk = 'true'
-    script.onload = () => resolve()
-    script.onerror = () => reject(new Error('Twikoo load failed'))
+    script.addEventListener('load', () => resolve(), { once: true })
+    script.addEventListener(
+      'error',
+      () => {
+        script.remove()
+        reject(new Error('Twikoo load failed'))
+      },
+      { once: true },
+    )
     document.body.appendChild(script)
   })
+}
+
+async function loadTwikooScript(): Promise<void> {
+  if (window.twikoo) return
+  if (!twikooScriptPromise) {
+    twikooScriptPromise = (async () => {
+      let lastError: unknown = null
+      for (const src of TWIKOO_CDN_LIST) {
+        try {
+          await loadScript(src)
+          if (window.twikoo) return
+          lastError = new Error('Twikoo global missing')
+        } catch (error) {
+          lastError = error
+        }
+      }
+      throw lastError instanceof Error ? lastError : new Error('Twikoo load failed')
+    })().catch((error) => {
+      twikooScriptPromise = null
+      throw error
+    })
+  }
+  return twikooScriptPromise
 }
 
 const DEFAULT_TWIKOO_ENV_ID = 'https://comment.fireguo.com/'
