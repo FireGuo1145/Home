@@ -3,23 +3,27 @@ export const friendLinks = [
     name: "mxd's Blog",
     description: '以技术为翼，以生活为魂。Empowered by technology, inspired by life.',
     url: 'https://blog.mxdyeah.com/?utm_source=https://fireguo.com',
+    rss: 'https://blog.mxdyeah.com/feed/',
     avatar: 'https://res.mxdyeah.com/favicon.webp',
   },
   {
     name: '池鱼小栈',
     description: '｜д•´)!!',
     url: 'https://chiyu.it/',
+    rss: 'https://chiyu.it/rss.xml',
     avatar: 'https://chiyu.it/images/logo/logo.webp',
   },
   {
     name: 'huan的个人技术分享博客',
     description: '努力学习 AI 中',
     url: 'https://huan201.github.io/',
+    rss: 'https://huan201.github.io/feed.xml',
   },
   {
     name: 'Marton',
     description: 'Hello World!',
     url: 'https://marton.asia',
+    rss: 'https://marton.asia/rss.xml',
     avatar: 'https://marton.asia/themes/firefly/assets/marton/avatar.jpg',
   },
   {
@@ -32,18 +36,21 @@ export const friendLinks = [
     name: '绒霜の小屋',
     description: '万物各有时令，爱也到了秋天',
     url: 'https://furnovz.top',
+    rss: 'https://furnovz.top/rss.xml',
     avatar: 'https://furnovz.top/upload/0F693426D8875B35015A5C3540CEC5C0.png',
   },
   {
     name: 'Zorro',
     description: '欢迎来这里参观Ciallo～(∠・ω < )⌒★',
     url: 'https://blog.zuodev.top',
+    rss: 'https://blog.zuodev.top/rss.xml',
     avatar: 'https://blog.zuodev.top/file/picture/UserPicture.png',
   },
   {
     name: 'ZEZ',
     description: 'A curious mind. A maker’s eye. Thoughtful tools and small experiments by ZEZ.',
     url: 'https://zez.sh',
+    rss: 'https://zez.sh/articles/feed.xml?lang=en',
     avatar: 'https://zez.sh/favicon.ico',
   },
   {
@@ -56,6 +63,7 @@ export const friendLinks = [
     name: '酒客小屋|酒客Blog',
     description: '一个菜鸡的小屋，技术小白成长之路，记录技术学习生活的小网站，欢迎您的到来(～￣▽￣)～',
     url: 'https://www.6665544.xyz/',
+    rss: 'https://www.6665544.xyz/?feed=rss2',
     avatar: 'https://www.6665544.xyz/wp-content/uploads/2022/09/touxiang.jpg',
   },
 ]

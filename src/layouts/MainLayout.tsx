@@ -26,7 +26,7 @@ function getDocumentTitle(pathname: string): string {
   if (clean === '/projects') return `项目 — ${SITE_NAME}`
   if (clean === '/sites') return `我的网站 — ${SITE_NAME}`
   if (clean === '/status') return `网站状态检测 — ${SITE_NAME}`
-  if (clean === '/links') return `友情链接 — ${SITE_NAME}`
+  if (clean === '/links') return `朋友 — ${SITE_NAME}`
   if (clean === '/archives' || clean.startsWith('/archives/page/')) {
     return `文章列表 — ${SITE_NAME}`
   }
