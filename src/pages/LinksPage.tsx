@@ -226,7 +226,11 @@ export function LinksPage() {
                 <ArrowUpRightIcon />
               </a>
             </div>
+            <p className="card-text" style={{ marginTop: 14 }}>
+              {t('applyCommentHint')}
+            </p>
           </section>
+          <TwikooComments path="/links/apply" />
         </>
       ) : tab === 'moments' ? (
         <FriendsMoments />

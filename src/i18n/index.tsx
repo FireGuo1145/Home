@@ -119,6 +119,7 @@ const translations = {
     applyTitle: '申请友链',
     applyDesc: '欢迎交换友链！请在 GitHub 仓库提交 Issue，附上你的站点名称、描述、地址与头像链接。',
     applyBtn: '提交 Issue 申请友链',
+    applyCommentHint: '或者也可以直接在下面评论',
 
     // Post & Taxonomy
     postNotFound: '文章未找到',
@@ -268,6 +269,7 @@ const translations = {
     applyDesc:
       'Want to exchange friend links? Open an Issue on GitHub with your site name, description, URL, and avatar.',
     applyBtn: 'Open GitHub Issue',
+    applyCommentHint: 'Or leave a comment below.',
 
     postNotFound: 'Post Not Found',
     backArchives: 'Back to Archives',
@@ -414,6 +416,7 @@ const translations = {
     applyDesc:
       '相互リンク大歓迎！GitHub リポジトリで Issue を作成し、サイト名・説明・URL・アバターを添えてください。',
     applyBtn: 'GitHub Issue で申請',
+    applyCommentHint: 'または下にコメントしてください。',
 
     postNotFound: '記事が見つかりません',
     backArchives: '記事一覧へ戻る',
