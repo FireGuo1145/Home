@@ -12,14 +12,19 @@ interface MomentItem {
   avatar?: string
 }
 
-interface LoadResult {
-  items: MomentItem[]
-  failed: number
+interface FeedSource {
+  name: string
+  url: string
+  avatar?: string
+  rss: string
 }
 
-interface CacheEntry extends LoadResult {
+interface CacheEntry {
   ts: number
+  items: MomentItem[]
 }
+
+type FeedCache = Record<string, CacheEntry>
 
 interface ParsedItem {
   title: string
@@ -28,16 +33,25 @@ interface ParsedItem {
   excerpt: string
 }
 
-const CACHE_KEY = 'friends_moments_v1'
-const CACHE_TTL = 30 * 60 * 1000
+const CACHE_KEY = 'friends_moments_v2'
+/** 单个订阅源缓存有效期 */
+const FEED_TTL = 30 * 60 * 1000
 const MAX_ITEMS_PER_FEED = 10
 const MAX_ITEMS_TOTAL = 60
+const PAGE_SIZE = 10
 
 // 部分站点的 RSS 没有 CORS 头，前端直连会被浏览器拦下，退回公共代理
 const withProxy = (url: string) =>
   `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`
 
-const feedSources = friendLinks.filter((link) => link.rss)
+const feedSources: FeedSource[] = friendLinks
+  .filter((link) => Boolean(link.rss))
+  .map((link) => ({
+    name: link.name,
+    url: link.url,
+    avatar: link.avatar,
+    rss: link.rss as string,
+  }))
 
 function childByLocalName(el: Element, name: string): Element | null {
   for (let node = el.firstElementChild; node; node = node.nextElementSibling) {
@@ -150,42 +164,34 @@ async function loadFeedItems(feedUrl: string): Promise<ParsedItem[]> {
   return parseFeed(proxied)
 }
 
-async function loadMoments(): Promise<LoadResult> {
-  const results = await Promise.allSettled(
-    feedSources.map(async (source) => {
-      const parsed = await loadFeedItems(source.rss as string)
-      return parsed.slice(0, MAX_ITEMS_PER_FEED).map<MomentItem>((item, index) => ({
-        id: `${source.url}|${index}|${item.link || item.title}`,
-        title: item.title || source.name,
-        link: item.link || source.url,
-        date: item.date,
-        excerpt: item.excerpt,
-        author: source.name,
-        avatar: source.avatar,
-      }))
-    }),
-  )
-
-  const items: MomentItem[] = []
-  let failed = 0
-  for (const result of results) {
-    if (result.status === 'fulfilled') items.push(...result.value)
-    else failed += 1
+function sortAndLimit(items: MomentItem[]): MomentItem[] {
+  const seen = new Set<string>()
+  const unique: MomentItem[] = []
+  for (const item of items) {
+    if (seen.has(item.id)) continue
+    seen.add(item.id)
+    unique.push(item)
   }
-  items.sort((a, b) => b.date - a.date)
-  return { items: items.slice(0, MAX_ITEMS_TOTAL), failed }
+  unique.sort((a, b) => b.date - a.date)
+  return unique.slice(0, MAX_ITEMS_TOTAL)
 }
 
-function readCache(): CacheEntry | null {
+function readFeedCache(): FeedCache {
   try {
     const raw = localStorage.getItem(CACHE_KEY)
-    if (!raw) return null
-    const data = JSON.parse(raw) as CacheEntry
-    if (!data || !Array.isArray(data.items)) return null
-    if (Date.now() - data.ts > CACHE_TTL) return null
-    return data
+    if (!raw) return {}
+    const data = JSON.parse(raw) as FeedCache
+    return data && typeof data === 'object' ? data : {}
   } catch {
-    return null
+    return {}
+  }
+}
+
+function writeFeedCache(cache: FeedCache) {
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify(cache))
+  } catch {
+    /* 忽略缓存写入失败 */
   }
 }
 
@@ -210,54 +216,100 @@ export function FriendsMoments() {
   const [updatedAt, setUpdatedAt] = useState(0)
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
+  const [page, setPage] = useState(1)
   const requestRef = useRef(0)
+  const rootRef = useRef<HTMLDivElement | null>(null)
 
   const load = useCallback(async (force: boolean) => {
     const requestId = ++requestRef.current
+    const cache = readFeedCache()
+    const now = Date.now()
+    const perSource = new Map<string, MomentItem[]>()
+    const targets: FeedSource[] = []
+    let latestTs = 0
 
-    if (!force) {
-      const cached = readCache()
-      if (cached) {
-        setItems(cached.items)
-        setFailed(cached.failed)
-        setUpdatedAt(cached.ts)
-        setLoading(false)
-        return
+    // 先用缓存渲染（30 分钟内视为新鲜，过期的也先展示再后台刷新）
+    for (const source of feedSources) {
+      const entry = cache[source.url]
+      if (entry && Array.isArray(entry.items)) {
+        perSource.set(source.url, entry.items)
+        latestTs = Math.max(latestTs, entry.ts)
       }
+      const fresh = Boolean(entry) && now - entry.ts <= FEED_TTL
+      if (force || !fresh) targets.push(source)
+    }
+
+    if (perSource.size > 0) {
+      setItems(sortAndLimit([...perSource.values()].flat()))
+      setUpdatedAt(latestTs)
+      setLoading(false)
+    } else if (!force) {
       setLoading(true)
-    } else {
-      setRefreshing(true)
+    }
+    if (force) setRefreshing(true)
+
+    if (targets.length === 0) {
+      setFailed(0)
+      setRefreshing(false)
+      return
     }
 
-    try {
-      const result = await loadMoments()
-      if (requestId !== requestRef.current) return
-      const ts = Date.now()
-      setItems(result.items)
-      setFailed(result.failed)
-      setUpdatedAt(ts)
-      try {
-        localStorage.setItem(CACHE_KEY, JSON.stringify({ ...result, ts }))
-      } catch {
-        /* 忽略缓存写入失败 */
+    const results = await Promise.allSettled(
+      targets.map(async (source) => {
+        const parsed = await loadFeedItems(source.rss)
+        const list = parsed.slice(0, MAX_ITEMS_PER_FEED).map<MomentItem>((item, index) => ({
+          id: `${source.url}|${index}|${item.link || item.title}`,
+          title: item.title || source.name,
+          link: item.link || source.url,
+          date: item.date,
+          excerpt: item.excerpt,
+          author: source.name,
+          avatar: source.avatar,
+        }))
+        return { source, list }
+      }),
+    )
+
+    if (requestId !== requestRef.current) return
+
+    let failedCount = 0
+    let fetchedTs = latestTs
+    const nextCache: FeedCache = { ...cache }
+    results.forEach((result, index) => {
+      const source = targets[index]
+      if (result.status === 'fulfilled') {
+        const ts = Date.now()
+        perSource.set(source.url, result.value.list)
+        nextCache[source.url] = { ts, items: result.value.list }
+        fetchedTs = Math.max(fetchedTs, ts)
+      } else {
+        failedCount += 1
       }
-    } catch {
-      if (requestId !== requestRef.current) return
-      setFailed(feedSources.length)
-    } finally {
-      if (requestId === requestRef.current) {
-        setLoading(false)
-        setRefreshing(false)
-      }
-    }
+    })
+
+    writeFeedCache(nextCache)
+    setItems(sortAndLimit([...perSource.values()].flat()))
+    setFailed(failedCount)
+    setUpdatedAt(fetchedTs || Date.now())
+    setLoading(false)
+    setRefreshing(false)
   }, [])
 
   useEffect(() => {
     void load(false)
   }, [load])
 
+  const totalPages = Math.max(1, Math.ceil(items.length / PAGE_SIZE))
+  const currentPage = Math.min(page, totalPages)
+  const currentItems = items.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
+
+  const goPage = (next: number) => {
+    setPage(Math.max(1, Math.min(totalPages, next)))
+    rootRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
   return (
-    <div className="friends-moments">
+    <div className="friends-moments" ref={rootRef}>
       <div className="moments-toolbar">
         <p className="section-desc">{t('momentsDesc')}</p>
         <button
@@ -275,43 +327,78 @@ export function FriendsMoments() {
       ) : items.length === 0 ? (
         <p className="moments-state">{t('momentsEmpty')}</p>
       ) : (
-        <div className="moments-list">
-          {items.map((item) => (
-            <article key={item.id} className="card moment-card reveal">
-              {item.avatar ? (
-                <img
-                  className="moment-avatar"
-                  src={item.avatar}
-                  alt={item.author}
-                  loading="lazy"
-                />
-              ) : (
-                <div className="moment-avatar moment-avatar-fallback">
-                  {item.author.slice(0, 2).toUpperCase()}
+        <>
+          <div className="moments-list">
+            {currentItems.map((item) => (
+              <article key={item.id} className="card moment-card reveal">
+                {item.avatar ? (
+                  <img
+                    className="moment-avatar"
+                    src={item.avatar}
+                    alt={item.author}
+                    loading="lazy"
+                  />
+                ) : (
+                  <div className="moment-avatar moment-avatar-fallback">
+                    {item.author.slice(0, 2).toUpperCase()}
+                  </div>
+                )}
+                <div className="moment-main">
+                  <div className="moment-meta">
+                    <span className="moment-author">{item.author}</span>
+                    {item.date > 0 && (
+                      <time dateTime={new Date(item.date).toISOString()}>
+                        {formatDate(item.date)}
+                      </time>
+                    )}
+                  </div>
+                  <a
+                    className="moment-title"
+                    href={item.link}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {item.title}
+                  </a>
+                  {item.excerpt && <p className="moment-excerpt">{item.excerpt}</p>}
                 </div>
-              )}
-              <div className="moment-main">
-                <div className="moment-meta">
-                  <span className="moment-author">{item.author}</span>
-                  {item.date > 0 && (
-                    <time dateTime={new Date(item.date).toISOString()}>
-                      {formatDate(item.date)}
-                    </time>
-                  )}
-                </div>
-                <a
-                  className="moment-title"
-                  href={item.link}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  {item.title}
-                </a>
-                {item.excerpt && <p className="moment-excerpt">{item.excerpt}</p>}
+              </article>
+            ))}
+          </div>
+
+          {totalPages > 1 && (
+            <div className="pagination-bar" aria-label={t('tabMoments')}>
+              <button
+                type="button"
+                className="pagination-btn"
+                disabled={currentPage <= 1}
+                onClick={() => goPage(currentPage - 1)}
+              >
+                {t('prevPage')}
+              </button>
+              <div className="pagination-pages">
+                {Array.from({ length: totalPages }, (_, i) => i + 1).map((num) => (
+                  <button
+                    key={num}
+                    type="button"
+                    className={`pagination-num${currentPage === num ? ' active' : ''}`}
+                    onClick={() => goPage(num)}
+                  >
+                    {num}
+                  </button>
+                ))}
               </div>
-            </article>
-          ))}
-        </div>
+              <button
+                type="button"
+                className="pagination-btn"
+                disabled={currentPage >= totalPages}
+                onClick={() => goPage(currentPage + 1)}
+              >
+                {t('nextPage')}
+              </button>
+            </div>
+          )}
+        </>
       )}
 
       {(updatedAt > 0 || failed > 0) && (
