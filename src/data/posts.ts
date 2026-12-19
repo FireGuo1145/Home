@@ -217,13 +217,15 @@ function stripMarkdown(md: string, keepCode = false): string {
   const withoutCode = keepCode
     ? md.replace(/```[^\n]*\n([\s\S]*?)```/g, ' $1 ')
     : md.replace(/```[\s\S]*?```/g, '')
-  return withoutCode
-    .replace(/<[^>]+>/g, ' ')
+  const stripped = withoutCode
+    .replace(/<\/?(?:p|div|br|li|ul|ol|h[1-6]|blockquote|pre|tr|td|th|section|article|hr)\b[^>]*>/gi, ' ')
+    .replace(/<[^>]+>/g, '')
     .replace(/`([^`]+)`/g, '$1')
     .replace(/!\[[^\]]*\]\([^)]+\)/g, '')
     .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
     .replace(/^#{1,6}\s+/gm, '')
     .replace(/[*_~>]/g, '')
+  return decodeHtmlEntities(stripped)
     .replace(/\s+/g, ' ')
     .trim()
 }

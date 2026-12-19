@@ -22,11 +22,13 @@ interface FireTeaRepo {
 
 interface SearchItem {
   id: string
+  slug?: string
   source: 'blog' | 'github' | 'repo'
   title: string
   url: string
   excerpt: string
   excerptHtml?: string
+  exactMatchText?: string
   plainText?: string
   meta?: string
 }
@@ -102,11 +104,68 @@ function decodeHtmlEntities(str: string): string {
     .replace(/&nbsp;/g, ' ')
 }
 
-function buildFallbackSnippet(text: string, query: string): string {
-  if (!text) return ''
+function findExactRange(
+  text: string,
+  query: string,
+): { start: number; end: number } | null {
   const q = query.trim().toLowerCase()
-  if (!q) return text.slice(0, 120)
-  const terms = q.split(/\s+/).filter(Boolean)
+  if (!q) return null
+  const lower = text.toLowerCase()
+
+  const exactIdx = lower.indexOf(q)
+  if (exactIdx !== -1) {
+    return { start: exactIdx, end: exactIdx + q.length }
+  }
+
+  const compactQ = q.replace(/\s+/g, '')
+  if (compactQ.length >= 2) {
+    const indexMap: number[] = []
+    let compactText = ''
+    for (let i = 0; i < lower.length; i++) {
+      const ch = lower[i]
+      if (!/\s/.test(ch)) {
+        compactText += ch
+        indexMap.push(i)
+      }
+    }
+    const compactIdx = compactText.indexOf(compactQ)
+    if (compactIdx !== -1) {
+      return {
+        start: indexMap[compactIdx],
+        end: indexMap[compactIdx + compactQ.length - 1] + 1,
+      }
+    }
+  }
+
+  return null
+}
+
+function buildSnippetFromRange(
+  text: string,
+  start: number,
+  end: number,
+): { snippet: string; matchedText: string } {
+  const matchLen = end - start
+  const contextBefore = matchLen > 60 ? 18 : 34
+  const contextAfter = matchLen > 60 ? 24 : 70
+  const sliceStart = Math.max(0, start - contextBefore)
+  const sliceEnd = Math.min(text.length, end + contextAfter)
+  const prefix = sliceStart > 0 ? '…' : ''
+  const suffix = sliceEnd < text.length ? '…' : ''
+  return {
+    snippet: `${prefix}${text.slice(sliceStart, sliceEnd).trim()}${suffix}`,
+    matchedText: text.slice(start, end),
+  }
+}
+
+function buildTermsSnippet(text: string, query: string): string {
+  if (!text) return ''
+  const terms = query
+    .trim()
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean)
+  if (terms.length === 0) return text.slice(0, 120)
   const lower = text.toLowerCase()
   let firstIdx = -1
   for (const term of terms) {
@@ -116,45 +175,71 @@ function buildFallbackSnippet(text: string, query: string): string {
     }
   }
   if (firstIdx === -1) return text.slice(0, 120)
-  const start = Math.max(0, firstIdx - 36)
+  const start = Math.max(0, firstIdx - 34)
   const end = Math.min(text.length, firstIdx + 96)
   const prefix = start > 0 ? '…' : ''
   const suffix = end < text.length ? '…' : ''
   return `${prefix}${text.slice(start, end).trim()}${suffix}`
 }
 
-function searchPostsFallback(blogItems: SearchItem[], query: string): SearchItem[] {
-  const terms = query
-    .trim()
-    .toLowerCase()
-    .split(/\s+/)
-    .filter(Boolean)
-  if (terms.length === 0) return blogItems.slice(0, 5)
+function searchPostsExact(blogItems: SearchItem[], query: string): SearchItem[] {
+  const trimmed = query.trim()
+  if (!trimmed) return blogItems.slice(0, 5)
+  const terms = trimmed.toLowerCase().split(/\s+/).filter(Boolean)
 
   const scored: { item: SearchItem; score: number }[] = []
   for (const item of blogItems) {
-    const titleLower = item.title.toLowerCase()
-    const metaLower = (item.meta ?? '').toLowerCase()
-    const bodyLower = (item.plainText ?? item.excerpt).toLowerCase()
-    const matchedAll = terms.every(
-      (term) => titleLower.includes(term) || metaLower.includes(term) || bodyLower.includes(term),
-    )
-    if (!matchedAll) continue
+    const bodyText = item.plainText ?? item.excerpt
+    const titleExact = findExactRange(item.title, trimmed)
+    const metaExact = item.meta ? findExactRange(item.meta, trimmed) : null
+    const bodyExact = findExactRange(bodyText, trimmed)
 
-    let score = 0
-    for (const term of terms) {
-      if (titleLower.includes(term)) score += 10
-      if (metaLower.includes(term)) score += 5
-      if (bodyLower.includes(term)) score += 2
+    if (titleExact || metaExact || bodyExact) {
+      let score = 0
+      if (titleExact) score += 100
+      if (metaExact) score += 40
+      if (bodyExact) score += 60
+
+      const snippetData = bodyExact
+        ? buildSnippetFromRange(bodyText, bodyExact.start, bodyExact.end)
+        : null
+
+      scored.push({
+        item: {
+          ...item,
+          excerpt: snippetData ? snippetData.snippet : item.excerpt,
+          exactMatchText: snippetData?.matchedText,
+        },
+        score,
+      })
+      continue
     }
 
-    scored.push({
-      item: {
-        ...item,
-        excerpt: buildFallbackSnippet(item.plainText ?? item.excerpt, query),
-      },
-      score,
-    })
+    if (terms.length > 1) {
+      const titleLower = item.title.toLowerCase()
+      const metaLower = (item.meta ?? '').toLowerCase()
+      const bodyLower = bodyText.toLowerCase()
+      const matchedAll = terms.every(
+        (term) =>
+          titleLower.includes(term) || metaLower.includes(term) || bodyLower.includes(term),
+      )
+      if (!matchedAll) continue
+
+      let score = 0
+      for (const term of terms) {
+        if (titleLower.includes(term)) score += 12
+        if (metaLower.includes(term)) score += 6
+        if (bodyLower.includes(term)) score += 3
+      }
+
+      scored.push({
+        item: {
+          ...item,
+          excerpt: buildTermsSnippet(bodyText, trimmed),
+        },
+        score,
+      })
+    }
   }
 
   return scored
@@ -166,6 +251,7 @@ function searchPostsFallback(blogItems: SearchItem[], query: string): SearchItem
 async function fetchBlogItems(): Promise<SearchItem[]> {
   return allPosts.map((p) => ({
     id: `blog-${p.slug}`,
+    slug: p.slug,
     source: 'blog' as const,
     title: p.title,
     url: p.permalink,
@@ -245,7 +331,28 @@ async function loadAllSources(): Promise<SearchItem[]> {
   return merged
 }
 
-function HighlightText({ text, query }: { text: string; query: string }) {
+function HighlightText({
+  text,
+  query,
+  exactPhrase,
+}: {
+  text: string
+  query: string
+  exactPhrase?: string
+}) {
+  if (exactPhrase) {
+    const idx = text.toLowerCase().indexOf(exactPhrase.toLowerCase())
+    if (idx !== -1) {
+      return (
+        <>
+          <span>{text.slice(0, idx)}</span>
+          <mark className="search-highlight">{text.slice(idx, idx + exactPhrase.length)}</mark>
+          <span>{text.slice(idx + exactPhrase.length)}</span>
+        </>
+      )
+    }
+  }
+
   const terms = query
     .trim()
     .split(/\s+/)
@@ -339,6 +446,7 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
 
             return {
               id: `pf-${post?.slug ?? idx}-${url}`,
+              slug: post?.slug,
               source: 'blog' as const,
               title: post?.title || data.meta?.title || url,
               url: post ? `${post.permalink}${url.includes('#') ? url.slice(url.indexOf('#')) : ''}` : url,
@@ -369,12 +477,41 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
       item.excerpt.toLowerCase().includes(q) ||
       (item.meta?.toLowerCase().includes(q) ?? false)
 
-    const pagefindBlogs = pagefindState?.query === trimmed ? pagefindState.items : null
+    const pagefindBlogs = pagefindState?.query === trimmed ? pagefindState.items : []
     const slicedBlogs = !q
       ? blogSourceItems.slice(0, 5)
-      : pagefindBlogs !== null
-        ? pagefindBlogs
-        : searchPostsFallback(blogSourceItems, query)
+      : (() => {
+          const exactMatches = searchPostsExact(blogSourceItems, trimmed)
+          if (pagefindBlogs.length === 0) return exactMatches
+
+          const pfBySlug = new Map<string, SearchItem>()
+          for (const item of pagefindBlogs) {
+            if (item.slug) pfBySlug.set(item.slug, item)
+          }
+
+          const seen = new Set<string>()
+          const merged: SearchItem[] = []
+
+          for (const exact of exactMatches) {
+            const key = exact.slug ?? exact.url
+            seen.add(key)
+            const pf = exact.slug ? pfBySlug.get(exact.slug) : undefined
+            merged.push(
+              pf && pf.url.includes('#')
+                ? { ...exact, url: pf.url }
+                : exact,
+            )
+          }
+
+          for (const pf of pagefindBlogs) {
+            const key = pf.slug ?? pf.url
+            if (seen.has(key)) continue
+            seen.add(key)
+            merged.push(pf)
+          }
+
+          return merged.slice(0, 12)
+        })()
 
     const ghs = items.filter((i) => i.source === 'github' && match(i))
     const repos = items.filter((i) => i.source === 'repo' && match(i))
@@ -510,7 +647,11 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
                         {item.excerptHtml ? (
                           <PagefindExcerpt html={item.excerptHtml} />
                         ) : (
-                          <HighlightText text={item.excerpt} query={query} />
+                          <HighlightText
+                            text={item.excerpt}
+                            query={query}
+                            exactPhrase={item.exactMatchText}
+                          />
                         )}
                       </div>
                     )}
