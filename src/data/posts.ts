@@ -83,7 +83,7 @@ function highlightCodeBlocks(html: string): string {
       }
 
       const langClass = lang ? ` language-${lang}` : ''
-      return `<div class="code-block-wrap"><div class="code-block-header"><span class="code-block-lang">${displayLang}</span><button type="button" class="code-copy-btn">复制</button></div><pre${preAttrs}><code class="hljs${langClass}">${highlighted}</code></pre></div>`
+      return `<div class="code-block-wrap"><div class="code-block-header" data-pagefind-ignore><span class="code-block-lang">${displayLang}</span><button type="button" class="code-copy-btn">复制</button></div><pre${preAttrs}><code class="hljs${langClass}">${highlighted}</code></pre></div>`
     },
   )
 }
@@ -107,7 +107,7 @@ function addHeadingAnchors(html: string): string {
       used.set(base, count + 1)
       const id = count === 0 ? base : `${base}-${count + 1}`
       const cleanAttrs = attrs.replace(/\s+id="[^"]*"/i, '')
-      return `<${tag}${cleanAttrs} id="${id}">${inner}<a class="heading-anchor" href="#${encodeURIComponent(id)}" aria-label="复制标题锚点">#</a></${tag}>`
+      return `<${tag}${cleanAttrs} id="${id}">${inner}<a class="heading-anchor" href="#${encodeURIComponent(id)}" aria-label="复制标题锚点" data-pagefind-ignore>#</a></${tag}>`
     },
   )
 }
@@ -120,6 +120,7 @@ export interface BlogPost {
   categories: string[]
   tags: string[]
   excerpt: string
+  plainText: string
   cover?: string
   pinned: boolean
   content: string
@@ -212,9 +213,12 @@ function parseFrontmatter(raw: string): { data: FrontmatterData; body: string } 
   return { data: data as FrontmatterData, body }
 }
 
-function stripMarkdown(md: string): string {
-  return md
-    .replace(/```[\s\S]*?```/g, '')
+function stripMarkdown(md: string, keepCode = false): string {
+  const withoutCode = keepCode
+    ? md.replace(/```[^\n]*\n([\s\S]*?)```/g, ' $1 ')
+    : md.replace(/```[\s\S]*?```/g, '')
+  return withoutCode
+    .replace(/<[^>]+>/g, ' ')
     .replace(/`([^`]+)`/g, '$1')
     .replace(/!\[[^\]]*\]\([^)]+\)/g, '')
     .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
@@ -254,7 +258,8 @@ export const allPosts: BlogPost[] = Object.entries(rawModules)
     const { text: date, ts: timestamp } = formatDate(data.date || data.publishTime)
     const categories = toStringArray(data.categories ?? data.category)
     const tags = toStringArray(data.tags)
-    const plain = stripMarkdown(body)
+    const plain = stripMarkdown(body, false)
+    const plainText = stripMarkdown(body, true)
     const excerpt = (data.excerpt || data.summary || plain.slice(0, 140)).trim()
     const isHtmlBody = /^\s*<(?:p|h[1-6]|div|pre|blockquote|figure|ul|ol|table|section)\b/i.test(body)
     const rawHtml = isHtmlBody ? body : marked.parse(body, { async: false, gfm: true })
@@ -268,6 +273,7 @@ export const allPosts: BlogPost[] = Object.entries(rawModules)
       categories,
       tags,
       excerpt,
+      plainText,
       cover: data.cover,
       pinned: Boolean(data.pinned),
       content: body,

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { ArrowUpRightIcon, BlogIcon, GitBranchIcon, GithubIcon, SearchIcon } from './Icons.tsx'
 import { fetchFeaturedRepos, fetchUserOtherRepos } from '../data/repos.ts'
-import { allPosts } from '../data/posts.ts'
+import { allPosts, getPostBySlug, type BlogPost } from '../data/posts.ts'
 import { readCache, writeCache } from '../utils/cache.ts'
 import { useI18n } from '../i18n/index.tsx'
 
@@ -26,23 +26,153 @@ interface SearchItem {
   title: string
   url: string
   excerpt: string
+  excerptHtml?: string
+  plainText?: string
   meta?: string
 }
 
+interface PagefindSubResult {
+  title: string
+  url: string
+  excerpt: string
+}
+
+interface PagefindResultData {
+  url: string
+  excerpt: string
+  meta?: {
+    title?: string
+    slug?: string
+  }
+  sub_results?: PagefindSubResult[]
+}
+
+interface PagefindSearchResult {
+  id: string
+  data: () => Promise<PagefindResultData>
+}
+
+interface PagefindModule {
+  init?: () => Promise<void>
+  search: (query: string) => Promise<{ results: PagefindSearchResult[] }>
+}
+
 let cachedItems: SearchItem[] | null = null
+let pagefindPromise: Promise<PagefindModule | null> | null = null
+
+function loadPagefind(): Promise<PagefindModule | null> {
+  if (typeof window === 'undefined') return Promise.resolve(null)
+  if (!pagefindPromise) {
+    const pagefindPath = '/pagefind/pagefind.js'
+    pagefindPromise = (import(/* @vite-ignore */ pagefindPath) as Promise<PagefindModule>)
+      .then(async (mod) => {
+        if (!mod || typeof mod.search !== 'function') return null
+        if (typeof mod.init === 'function') {
+          await mod.init()
+        }
+        return mod
+      })
+      .catch(() => null)
+  }
+  return pagefindPromise
+}
+
+function normalizeInternalUrl(rawUrl: string): string {
+  const hashIdx = rawUrl.indexOf('#')
+  const pathPart = hashIdx >= 0 ? rawUrl.slice(0, hashIdx) : rawUrl
+  const hashPart = hashIdx >= 0 ? rawUrl.slice(hashIdx) : ''
+  const normalizedPath =
+    pathPart.length > 1 ? pathPart.replace(/\/index\.html$/, '').replace(/\/+$/, '') : pathPart
+  return `${normalizedPath || '/'}${hashPart}`
+}
+
+function formatPostMeta(post: BlogPost): string {
+  return [...post.categories, ...post.tags.map((t) => `#${t}`), post.date]
+    .filter(Boolean)
+    .join(' · ')
+}
+
+function decodeHtmlEntities(str: string): string {
+  return str
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&#x27;/g, "'")
+    .replace(/&nbsp;/g, ' ')
+}
+
+function buildFallbackSnippet(text: string, query: string): string {
+  if (!text) return ''
+  const q = query.trim().toLowerCase()
+  if (!q) return text.slice(0, 120)
+  const terms = q.split(/\s+/).filter(Boolean)
+  const lower = text.toLowerCase()
+  let firstIdx = -1
+  for (const term of terms) {
+    const idx = lower.indexOf(term)
+    if (idx !== -1 && (firstIdx === -1 || idx < firstIdx)) {
+      firstIdx = idx
+    }
+  }
+  if (firstIdx === -1) return text.slice(0, 120)
+  const start = Math.max(0, firstIdx - 36)
+  const end = Math.min(text.length, firstIdx + 96)
+  const prefix = start > 0 ? '…' : ''
+  const suffix = end < text.length ? '…' : ''
+  return `${prefix}${text.slice(start, end).trim()}${suffix}`
+}
+
+function searchPostsFallback(blogItems: SearchItem[], query: string): SearchItem[] {
+  const terms = query
+    .trim()
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean)
+  if (terms.length === 0) return blogItems.slice(0, 5)
+
+  const scored: { item: SearchItem; score: number }[] = []
+  for (const item of blogItems) {
+    const titleLower = item.title.toLowerCase()
+    const metaLower = (item.meta ?? '').toLowerCase()
+    const bodyLower = (item.plainText ?? item.excerpt).toLowerCase()
+    const matchedAll = terms.every(
+      (term) => titleLower.includes(term) || metaLower.includes(term) || bodyLower.includes(term),
+    )
+    if (!matchedAll) continue
+
+    let score = 0
+    for (const term of terms) {
+      if (titleLower.includes(term)) score += 10
+      if (metaLower.includes(term)) score += 5
+      if (bodyLower.includes(term)) score += 2
+    }
+
+    scored.push({
+      item: {
+        ...item,
+        excerpt: buildFallbackSnippet(item.plainText ?? item.excerpt, query),
+      },
+      score,
+    })
+  }
+
+  return scored
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 12)
+    .map((entry) => entry.item)
+}
 
 async function fetchBlogItems(): Promise<SearchItem[]> {
-  return allPosts.map((p) => {
-    const parts = [...p.categories, ...p.tags.map((t) => `#${t}`), p.date].filter(Boolean)
-    return {
-      id: `blog-${p.slug}`,
-      source: 'blog' as const,
-      title: p.title,
-      url: p.permalink,
-      excerpt: p.excerpt,
-      meta: parts.join(' · '),
-    }
-  })
+  return allPosts.map((p) => ({
+    id: `blog-${p.slug}`,
+    source: 'blog' as const,
+    title: p.title,
+    url: p.permalink,
+    excerpt: p.excerpt,
+    plainText: p.plainText,
+    meta: formatPostMeta(p),
+  }))
 }
 
 async function fetchGitHubProjectItems(): Promise<SearchItem[]> {
@@ -116,14 +246,18 @@ async function loadAllSources(): Promise<SearchItem[]> {
 }
 
 function HighlightText({ text, query }: { text: string; query: string }) {
-  const q = query.trim()
-  if (!q) return <>{text}</>
-  const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const terms = query
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+  if (terms.length === 0) return <>{text}</>
+  const escaped = terms.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')
   const parts = text.split(new RegExp(`(${escaped})`, 'gi'))
+  const lowerTerms = new Set(terms.map((t) => t.toLowerCase()))
   return (
     <>
       {parts.map((part, i) =>
-        part.toLowerCase() === q.toLowerCase() ? (
+        lowerTerms.has(part.toLowerCase()) ? (
           <mark key={i} className="search-highlight">
             {part}
           </mark>
@@ -131,6 +265,25 @@ function HighlightText({ text, query }: { text: string; query: string }) {
           <span key={i}>{part}</span>
         ),
       )}
+    </>
+  )
+}
+
+function PagefindExcerpt({ html }: { html: string }) {
+  const parts = html.split(/(<mark>[\s\S]*?<\/mark>)/gi)
+  return (
+    <>
+      {parts.map((part, i) => {
+        const markMatch = part.match(/^<mark>([\s\S]*?)<\/mark>$/i)
+        if (markMatch) {
+          return (
+            <mark key={i} className="search-highlight">
+              {decodeHtmlEntities(markMatch[1])}
+            </mark>
+          )
+        }
+        return <span key={i}>{decodeHtmlEntities(part)}</span>
+      })}
     </>
   )
 }
@@ -148,21 +301,84 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(false)
   const [activeIdx, setActiveIdx] = useState(0)
+  const [pagefindState, setPagefindState] = useState<{
+    query: string
+    items: SearchItem[]
+  } | null>(null)
   const inputRef = useRef<HTMLInputElement | null>(null)
 
+  const blogSourceItems = useMemo(
+    () => items.filter((i) => i.source === 'blog'),
+    [items],
+  )
+
+  useEffect(() => {
+    const trimmed = query.trim()
+    if (!open || !trimmed) return
+
+    let cancelled = false
+    const timer = window.setTimeout(() => {
+      void loadPagefind().then(async (pf) => {
+        if (cancelled || !pf) return
+        try {
+          const searchRes = await pf.search(trimmed)
+          if (cancelled) return
+          const topResults = await Promise.all(
+            searchRes.results.slice(0, 12).map((r) => r.data()),
+          )
+          if (cancelled) return
+
+          const mapped: SearchItem[] = topResults.map((data, idx) => {
+            const subWithAnchor = data.sub_results?.find((s) => s.url.includes('#'))
+            const rawUrl = subWithAnchor?.url || data.url
+            const url = normalizeInternalUrl(rawUrl)
+            const slugFromUrl = url.startsWith('/archives/')
+              ? url.slice('/archives/'.length).split('#')[0]
+              : ''
+            const post = getPostBySlug(data.meta?.slug || slugFromUrl)
+
+            return {
+              id: `pf-${post?.slug ?? idx}-${url}`,
+              source: 'blog' as const,
+              title: post?.title || data.meta?.title || url,
+              url: post ? `${post.permalink}${url.includes('#') ? url.slice(url.indexOf('#')) : ''}` : url,
+              excerpt: '',
+              excerptHtml: subWithAnchor?.excerpt || data.excerpt,
+              meta: post ? formatPostMeta(post) : undefined,
+            }
+          })
+          setPagefindState({ query: trimmed, items: mapped })
+        } catch {
+          // 保持回退检索结果
+        }
+      })
+    }, 100)
+
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+    }
+  }, [open, query])
+
   const { blogResults, githubResults, repoResults, flatResults } = useMemo(() => {
-    const q = query.trim().toLowerCase()
+    const trimmed = query.trim()
+    const q = trimmed.toLowerCase()
     const match = (item: SearchItem) =>
       !q ||
       item.title.toLowerCase().includes(q) ||
       item.excerpt.toLowerCase().includes(q) ||
       (item.meta?.toLowerCase().includes(q) ?? false)
 
-    const blogs = items.filter((i) => i.source === 'blog' && match(i))
+    const pagefindBlogs = pagefindState?.query === trimmed ? pagefindState.items : null
+    const slicedBlogs = !q
+      ? blogSourceItems.slice(0, 5)
+      : pagefindBlogs !== null
+        ? pagefindBlogs
+        : searchPostsFallback(blogSourceItems, query)
+
     const ghs = items.filter((i) => i.source === 'github' && match(i))
     const repos = items.filter((i) => i.source === 'repo' && match(i))
 
-    const slicedBlogs = q ? blogs : blogs.slice(0, 5)
     const slicedGhs = q ? ghs : ghs.slice(0, 5)
     const slicedRepos = q ? repos : repos.slice(0, 4)
 
@@ -172,7 +388,7 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
       repoResults: slicedRepos,
       flatResults: [...slicedBlogs, ...slicedGhs, ...slicedRepos],
     }
-  }, [items, query])
+  }, [items, blogSourceItems, pagefindState, query])
 
   useEffect(() => {
     setActiveIdx(0)
@@ -181,6 +397,7 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
   useEffect(() => {
     if (!open) return
     const timer = window.setTimeout(() => inputRef.current?.focus(), 20)
+    void loadPagefind()
 
     if (!cachedItems) {
       setLoading(true)
@@ -288,6 +505,15 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
                     <div className="search-row-title">
                       <HighlightText text={item.title} query={query} />
                     </div>
+                    {query.trim() && (item.excerptHtml || item.excerpt) && (
+                      <div className="search-row-excerpt">
+                        {item.excerptHtml ? (
+                          <PagefindExcerpt html={item.excerptHtml} />
+                        ) : (
+                          <HighlightText text={item.excerpt} query={query} />
+                        )}
+                      </div>
+                    )}
                     {item.meta && <div className="search-row-meta">{item.meta}</div>}
                   </div>
                   <span className="search-row-arrow">

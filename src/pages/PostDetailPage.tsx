@@ -74,10 +74,18 @@ export function PostDetailPage() {
 
   return (
     <>
-      <article className="card reveal stagger-1">
+      <article
+        className="card reveal stagger-1"
+        data-pagefind-body
+        data-pagefind-meta={`slug:${post.slug}`}
+      >
         <div className="post-header">
           <div className="post-meta-row">
-            {post.pinned && <span className="tag">置顶</span>}
+            {post.pinned && (
+              <span className="tag" data-pagefind-ignore>
+                置顶
+              </span>
+            )}
             {post.date && <span className="info-meta">{post.date}</span>}
             {post.categories.map((cat) => (
               <Link key={cat} to={`/categories/${encodeURIComponent(cat)}`} className="tag">
@@ -86,7 +94,9 @@ export function PostDetailPage() {
             ))}
           </div>
 
-          <h1 className="post-title">{post.title}</h1>
+          <h1 className="post-title" data-pagefind-meta="title">
+            {post.title}
+          </h1>
 
           {post.tags.length > 0 && (
             <div className="tag-list" style={{ marginTop: 12 }}>
