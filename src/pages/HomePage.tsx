@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react'
-import { createPortal } from 'react-dom'
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { ArrowUpRightIcon, BlogIcon, GithubIcon, MailIcon, XIcon } from '../components/Icons.tsx'
+import { ImageLightbox } from '../components/ImageLightbox.tsx'
 import { SkillsCard } from '../components/SkillsCard.tsx'
 import { useI18n } from '../i18n/index.tsx'
 
@@ -24,116 +24,6 @@ export function HomePage() {
     { icon: '🚀', label: 'COMMUNITY', value: t('cardCommVal'), sub: t('cardCommSub') },
     { icon: '🌱', label: 'MINDSET', value: t('cardMindVal'), sub: t('cardMindSub') },
   ]
-  const [ocScale, setOcScale] = useState(1)
-  const [ocOffset, setOcOffset] = useState({ x: 0, y: 0 })
-  const [ocDragging, setOcDragging] = useState(false)
-  const pointersRef = useRef<Map<number, { x: number; y: number }>>(new Map())
-  const dragStartRef = useRef<{ x: number; y: number; origX: number; origY: number } | null>(null)
-  const pinchStartRef = useRef<{
-    dist: number
-    scale: number
-    midX: number
-    midY: number
-    origX: number
-    origY: number
-  } | null>(null)
-
-  const resetLightboxTransform = () => {
-    setOcScale(1)
-    setOcOffset({ x: 0, y: 0 })
-  }
-
-  const handleLightboxPointerDown = (e: PointerEvent<HTMLImageElement>) => {
-    e.stopPropagation()
-    e.currentTarget.setPointerCapture(e.pointerId)
-    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
-    setOcDragging(true)
-
-    const pts = Array.from(pointersRef.current.values())
-    if (pts.length === 1) {
-      pinchStartRef.current = null
-      dragStartRef.current = {
-        x: pts[0].x,
-        y: pts[0].y,
-        origX: ocOffset.x,
-        origY: ocOffset.y,
-      }
-    } else if (pts.length === 2) {
-      dragStartRef.current = null
-      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y)
-      pinchStartRef.current = {
-        dist: Math.max(1, dist),
-        scale: ocScale,
-        midX: (pts[0].x + pts[1].x) / 2,
-        midY: (pts[0].y + pts[1].y) / 2,
-        origX: ocOffset.x,
-        origY: ocOffset.y,
-      }
-    }
-  }
-
-  const handleLightboxPointerMove = (e: PointerEvent<HTMLImageElement>) => {
-    if (!pointersRef.current.has(e.pointerId)) return
-    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
-
-    const pts = Array.from(pointersRef.current.values())
-    if (pts.length === 2 && pinchStartRef.current) {
-      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y)
-      const ratio = dist / pinchStartRef.current.dist
-      const nextScale = Math.min(4, Math.max(0.5, Number((pinchStartRef.current.scale * ratio).toFixed(2))))
-      const midX = (pts[0].x + pts[1].x) / 2
-      const midY = (pts[0].y + pts[1].y) / 2
-      setOcScale(nextScale)
-      setOcOffset({
-        x: pinchStartRef.current.origX + (midX - pinchStartRef.current.midX),
-        y: pinchStartRef.current.origY + (midY - pinchStartRef.current.midY),
-      })
-    } else if (pts.length === 1 && dragStartRef.current) {
-      setOcOffset({
-        x: dragStartRef.current.origX + (pts[0].x - dragStartRef.current.x),
-        y: dragStartRef.current.origY + (pts[0].y - dragStartRef.current.y),
-      })
-    }
-  }
-
-  const handleLightboxPointerUp = (e: PointerEvent<HTMLImageElement>) => {
-    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-      e.currentTarget.releasePointerCapture(e.pointerId)
-    }
-    pointersRef.current.delete(e.pointerId)
-
-    const pts = Array.from(pointersRef.current.values())
-    if (pts.length === 1) {
-      pinchStartRef.current = null
-      dragStartRef.current = {
-        x: pts[0].x,
-        y: pts[0].y,
-        origX: ocOffset.x,
-        origY: ocOffset.y,
-      }
-    } else {
-      setOcDragging(false)
-      dragStartRef.current = null
-      pinchStartRef.current = null
-    }
-  }
-
-  useEffect(() => {
-    if (!ocZoomOpen) {
-      resetLightboxTransform()
-      return
-    }
-    const prevOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOcZoomOpen(false)
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.body.style.overflow = prevOverflow
-      window.removeEventListener('keydown', onKeyDown)
-    }
-  }, [ocZoomOpen])
 
   return (
     <>
@@ -230,66 +120,11 @@ export function HomePage() {
         />
       </section>
 
-      {ocZoomOpen &&
-        typeof document !== 'undefined' &&
-        createPortal(
-          <div
-            className="lightbox-backdrop"
-            onClick={() => setOcZoomOpen(false)}
-            onWheel={(e) => {
-              e.preventDefault()
-              const delta = e.deltaY < 0 ? 0.18 : -0.18
-              setOcScale((prev) => Math.min(4, Math.max(0.5, Number((prev + delta).toFixed(2)))))
-            }}
-            role="dialog"
-            aria-modal="true"
-            aria-label="自设大图预览"
-          >
-            <button
-              type="button"
-              className="lightbox-close"
-              onClick={() => setOcZoomOpen(false)}
-              aria-label="关闭预览"
-            >
-              ×
-            </button>
-            <img
-              src="/oc.webp"
-              alt="FireGuo 自设大图"
-              draggable={false}
-              className={`lightbox-img${ocDragging ? ' dragging' : ''}`}
-              style={{
-                transform: `translate3d(${ocOffset.x}px, ${ocOffset.y}px, 0) scale(${ocScale})`,
-              }}
-              onClick={(e) => e.stopPropagation()}
-              onPointerDown={handleLightboxPointerDown}
-              onPointerMove={handleLightboxPointerMove}
-              onPointerUp={handleLightboxPointerUp}
-              onPointerCancel={handleLightboxPointerUp}
-              onDoubleClick={(e) => {
-                e.stopPropagation()
-                if (ocScale === 1 && ocOffset.x === 0 && ocOffset.y === 0) {
-                  setOcScale(2)
-                } else {
-                  resetLightboxTransform()
-                }
-              }}
-            />
-            <div className="lightbox-zoom-pill" onClick={(e) => e.stopPropagation()}>
-              <span>{Math.round(ocScale * 100)}%</span>
-              {(ocScale !== 1 || ocOffset.x !== 0 || ocOffset.y !== 0) && (
-                <button
-                  type="button"
-                  className="lightbox-reset-btn"
-                  onClick={resetLightboxTransform}
-                >
-                  重置
-                </button>
-              )}
-            </div>
-          </div>,
-          document.body,
-        )}
+      <ImageLightbox
+        src={ocZoomOpen ? '/oc.webp' : null}
+        alt="FireGuo 自设大图"
+        onClose={() => setOcZoomOpen(false)}
+      />
     </>
   )
 }

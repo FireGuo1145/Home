@@ -622,6 +622,7 @@ __metadata:
     react-router: "npm:^8.5.3"
     typescript: "npm:~7.0.2"
     vite: "npm:^8.4.0"
+    yet-another-react-lightbox: "npm:^3.33.2"
   languageName: unknown
   linkType: soft
 
@@ -1324,5 +1325,22 @@ __metadata:
   bin:
     node-which: bin/which.js
   checksum: 10c0/ca0b54f198f78bbc4b7c02e34bda8d335cb352e0adb4cbca1c37b1a957af3a879a82c4c27ca6525bc942f548d8b64f816ef6528360af9f3de55ffb9b979b620d
+  languageName: node
+  linkType: hard
+
+"yet-another-react-lightbox@npm:^3.33.2":
+  version: 3.33.2
+  resolution: "yet-another-react-lightbox@npm:3.33.2"
+  peerDependencies:
+    "@types/react": ^16 || ^17 || ^18 || ^19
+    "@types/react-dom": ^16 || ^17 || ^18 || ^19
+    react: ^16.8.0 || ^17 || ^18 || ^19
+    react-dom: ^16.8.0 || ^17 || ^18 || ^19
+  peerDependenciesMeta:
+    "@types/react":
+      optional: true
+    "@types/react-dom":
+      optional: true
+  checksum: 10c0/1ab2921bde169f194d9cd9ecc4b76bf942f70102b00b29c674b0f22dcb0042d71f517982fe4710f61d49826139f58e5fc6cf9b00527c2b5846494d0f0e801f6b
   languageName: node
   linkType: hard

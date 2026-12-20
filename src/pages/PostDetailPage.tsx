@@ -1,7 +1,7 @@
-import { useEffect, useState, type MouseEvent } from 'react'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { Link, useLocation, useParams } from 'react-router'
 import { allPosts, getPostBySlug } from '../data/posts.ts'
-import { ImageLightbox } from '../components/ImageLightbox.tsx'
+import { ImageLightbox, type LightboxSlide } from '../components/ImageLightbox.tsx'
 import { TwikooComments } from '../components/TwikooComments.tsx'
 import { useI18n } from '../i18n/index.tsx'
 
@@ -10,7 +10,41 @@ export function PostDetailPage() {
   const location = useLocation()
   const { t } = useI18n()
   const post = getPostBySlug(slug)
-  const [lightboxImg, setLightboxImg] = useState<{ src: string; alt: string } | null>(null)
+  const articleRef = useRef<HTMLElement | null>(null)
+  const [lightboxState, setLightboxState] = useState<{
+    open: boolean
+    slides: LightboxSlide[]
+    index: number
+  }>({ open: false, slides: [], index: 0 })
+
+  const openArticleLightbox = (targetSrc: string, targetAlt?: string) => {
+    const imgs = articleRef.current
+      ? Array.from(articleRef.current.querySelectorAll<HTMLImageElement>('img.post-cover, .markdown-body img'))
+      : []
+    const slides: LightboxSlide[] = []
+    let targetIndex = -1
+
+    for (const img of imgs) {
+      const src = img.currentSrc || img.src
+      if (!src) continue
+      if (targetIndex === -1 && (src === targetSrc || img.getAttribute('src') === targetSrc)) {
+        targetIndex = slides.length
+      }
+      slides.push({
+        src,
+        alt: img.alt || post?.title || '文章配图',
+      })
+    }
+
+    if (slides.length === 0) {
+      slides.push({ src: targetSrc, alt: targetAlt || post?.title || '文章配图' })
+      targetIndex = 0
+    } else if (targetIndex === -1) {
+      targetIndex = 0
+    }
+
+    setLightboxState({ open: true, slides, index: targetIndex })
+  }
 
   useEffect(() => {
     if (!location.hash) return
@@ -47,8 +81,9 @@ export function PostDetailPage() {
     // 文章内图片点击放大
     if (target.tagName === 'IMG') {
       const img = target as HTMLImageElement
-      if (img.src) {
-        setLightboxImg({ src: img.src, alt: img.alt || post?.title || '文章配图' })
+      const imgSrc = img.currentSrc || img.src
+      if (imgSrc) {
+        openArticleLightbox(imgSrc, img.alt || post?.title || '文章配图')
       }
     }
   }
@@ -75,6 +110,7 @@ export function PostDetailPage() {
   return (
     <>
       <article
+        ref={articleRef}
         className="card reveal stagger-1"
         data-pagefind-body
         data-pagefind-meta={`slug:${post.slug}`}
@@ -116,7 +152,10 @@ export function PostDetailPage() {
             className="post-cover"
             loading="lazy"
             style={{ cursor: 'zoom-in' }}
-            onClick={() => setLightboxImg({ src: post.cover!, alt: post.title })}
+            onClick={(e) => {
+              const img = e.currentTarget
+              openArticleLightbox(img.currentSrc || img.src || post.cover!, post.title)
+            }}
           />
         )}
 
@@ -130,9 +169,10 @@ export function PostDetailPage() {
       <TwikooComments />
 
       <ImageLightbox
-        src={lightboxImg?.src ?? null}
-        alt={lightboxImg?.alt}
-        onClose={() => setLightboxImg(null)}
+        open={lightboxState.open}
+        slides={lightboxState.slides}
+        index={lightboxState.index}
+        onClose={() => setLightboxState((prev) => ({ ...prev, open: false }))}
       />
 
       <nav className="post-nav-grid" aria-label="文章导航">
