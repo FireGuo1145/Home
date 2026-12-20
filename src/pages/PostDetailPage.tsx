@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState, type MouseEvent } from 'react'
+import { useEffect, useRef, type MouseEvent } from 'react'
 import { Link, useLocation, useParams } from 'react-router'
 import { allPosts, getPostBySlug } from '../data/posts.ts'
-import { ImageLightbox, type LightboxSlide } from '../components/ImageLightbox.tsx'
+import { openImageLightbox, type LightboxSlide } from '../components/ImageLightbox.tsx'
 import { TwikooComments } from '../components/TwikooComments.tsx'
 import { useI18n } from '../i18n/index.tsx'
 
@@ -11,13 +11,8 @@ export function PostDetailPage() {
   const { t } = useI18n()
   const post = getPostBySlug(slug)
   const articleRef = useRef<HTMLElement | null>(null)
-  const [lightboxState, setLightboxState] = useState<{
-    open: boolean
-    slides: LightboxSlide[]
-    index: number
-  }>({ open: false, slides: [], index: 0 })
 
-  const openArticleLightbox = (targetSrc: string, targetAlt?: string) => {
+  const openArticleLightbox = (clickedImg: HTMLImageElement, fallbackSrc: string, fallbackAlt?: string) => {
     const imgs = articleRef.current
       ? Array.from(articleRef.current.querySelectorAll<HTMLImageElement>('img.post-cover, .markdown-body img'))
       : []
@@ -27,23 +22,28 @@ export function PostDetailPage() {
     for (const img of imgs) {
       const src = img.currentSrc || img.src
       if (!src) continue
-      if (targetIndex === -1 && (src === targetSrc || img.getAttribute('src') === targetSrc)) {
+      if (targetIndex === -1 && (img === clickedImg || src === fallbackSrc)) {
         targetIndex = slides.length
       }
       slides.push({
         src,
         alt: img.alt || post?.title || '文章配图',
+        element: img,
       })
     }
 
     if (slides.length === 0) {
-      slides.push({ src: targetSrc, alt: targetAlt || post?.title || '文章配图' })
+      slides.push({
+        src: fallbackSrc,
+        alt: fallbackAlt || post?.title || '文章配图',
+        element: clickedImg,
+      })
       targetIndex = 0
     } else if (targetIndex === -1) {
       targetIndex = 0
     }
 
-    setLightboxState({ open: true, slides, index: targetIndex })
+    void openImageLightbox(slides, targetIndex)
   }
 
   useEffect(() => {
@@ -83,7 +83,7 @@ export function PostDetailPage() {
       const img = target as HTMLImageElement
       const imgSrc = img.currentSrc || img.src
       if (imgSrc) {
-        openArticleLightbox(imgSrc, img.alt || post?.title || '文章配图')
+        openArticleLightbox(img, imgSrc, img.alt || post?.title || '文章配图')
       }
     }
   }
@@ -154,7 +154,7 @@ export function PostDetailPage() {
             style={{ cursor: 'zoom-in' }}
             onClick={(e) => {
               const img = e.currentTarget
-              openArticleLightbox(img.currentSrc || img.src || post.cover!, post.title)
+              openArticleLightbox(img, img.currentSrc || img.src || post.cover!, post.title)
             }}
           />
         )}
@@ -167,13 +167,6 @@ export function PostDetailPage() {
       </article>
 
       <TwikooComments />
-
-      <ImageLightbox
-        open={lightboxState.open}
-        slides={lightboxState.slides}
-        index={lightboxState.index}
-        onClose={() => setLightboxState((prev) => ({ ...prev, open: false }))}
-      />
 
       <nav className="post-nav-grid" aria-label="文章导航">
         {prevPost ? (

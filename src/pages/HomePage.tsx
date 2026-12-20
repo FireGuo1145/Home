@@ -1,7 +1,6 @@
-import { useState } from 'react'
 import { Link } from 'react-router'
 import { ArrowUpRightIcon, BlogIcon, GithubIcon, MailIcon, XIcon } from '../components/Icons.tsx'
-import { ImageLightbox } from '../components/ImageLightbox.tsx'
+import { openImageLightbox } from '../components/ImageLightbox.tsx'
 import { SkillsCard } from '../components/SkillsCard.tsx'
 import { useI18n } from '../i18n/index.tsx'
 
@@ -16,7 +15,6 @@ const bioParagraphs = [
 
 export function HomePage() {
   const { t } = useI18n()
-  const [ocZoomOpen, setOcZoomOpen] = useState(false)
 
   const localizedCards = [
     { icon: '🧠', label: 'MBTI', value: 'INTP', sub: t('cardMbtiSub') },
@@ -108,7 +106,16 @@ export function HomePage() {
           src="/oc.webp"
           alt="FireGuo 自设"
           loading="lazy"
-          onClick={() => setOcZoomOpen(true)}
+          onClick={(e) => {
+            const img = e.currentTarget
+            void openImageLightbox([
+              {
+                src: img.currentSrc || '/oc.webp',
+                alt: 'FireGuo 自设',
+                element: img,
+              },
+            ])
+          }}
           style={{
             display: 'block',
             width: '100%',
@@ -119,12 +126,6 @@ export function HomePage() {
           }}
         />
       </section>
-
-      <ImageLightbox
-        src={ocZoomOpen ? '/oc.webp' : null}
-        alt="FireGuo 自设大图"
-        onClose={() => setOcZoomOpen(false)}
-      />
     </>
   )
 }
