@@ -289,13 +289,13 @@ export function MainLayout() {
     let x = window.innerWidth / 2
     let y = window.innerHeight / 2
     if (e) {
-      if (e.clientX || e.clientY) {
-        x = e.clientX
-        y = e.clientY
-      } else if (e.currentTarget) {
-        const rect = e.currentTarget.getBoundingClientRect()
+      const rect = e.currentTarget?.getBoundingClientRect?.()
+      if (rect && rect.width > 0 && rect.height > 0) {
         x = rect.left + rect.width / 2
         y = rect.top + rect.height / 2
+      } else if (e.clientX || e.clientY) {
+        x = e.clientX
+        y = e.clientY
       }
     }
 
@@ -304,41 +304,21 @@ export function MainLayout() {
       Math.max(y, window.innerHeight - y),
     )
 
-    // 浅色 -> 深色：从点击处向外圆形扩散放开；深色 -> 浅色：从全屏向点击处圆形缩回
+    // 浅色 -> 深色：从按钮中心向外圆形扩散放开；深色 -> 浅色：从全屏向按钮中心圆形缩回
     const isShrinking = next === 'light'
     const root = document.documentElement
-    root.classList.toggle('theme-transition-shrink', isShrinking)
+    root.style.setProperty('--theme-x', `${Math.round(x)}px`)
+    root.style.setProperty('--theme-y', `${Math.round(y)}px`)
+    root.style.setProperty('--theme-r', `${Math.ceil(endRadius)}px`)
+    root.classList.remove('theme-transition-expand', 'theme-transition-shrink')
+    root.classList.add(isShrinking ? 'theme-transition-shrink' : 'theme-transition-expand')
 
     const transition = doc.startViewTransition(() => {
       flushSync(applyTheme)
     })
 
-    void transition.ready
-      .then(() => {
-        const clipPath = [
-          `circle(0px at ${x}px ${y}px)`,
-          `circle(${endRadius}px at ${x}px ${y}px)`,
-        ]
-        root.animate(
-          {
-            clipPath: isShrinking ? [...clipPath].reverse() : clipPath,
-          },
-          {
-            duration: 500,
-            easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
-            fill: 'both',
-            pseudoElement: isShrinking
-              ? '::view-transition-old(root)'
-              : '::view-transition-new(root)',
-          },
-        )
-      })
-      .catch(() => {
-        // 忽略中断的过渡
-      })
-
     void transition.finished.finally(() => {
-      root.classList.remove('theme-transition-shrink')
+      root.classList.remove('theme-transition-expand', 'theme-transition-shrink')
     })
   }
 

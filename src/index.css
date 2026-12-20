@@ -91,26 +91,50 @@ button {
 }
 
 /* Theme Switch View Transition (radial expand / shrink) */
+::view-transition-group(root) {
+  animation: none;
+}
+
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
 }
 
-::view-transition-old(root) {
+html.theme-transition-expand::view-transition-old(root) {
   z-index: 1;
 }
 
-::view-transition-new(root) {
+html.theme-transition-expand::view-transition-new(root) {
   z-index: 2;
+  animation: themeRevealExpand 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 html.theme-transition-shrink::view-transition-old(root) {
   z-index: 2;
+  animation: themeRevealShrink 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 html.theme-transition-shrink::view-transition-new(root) {
   z-index: 1;
+}
+
+@keyframes themeRevealExpand {
+  from {
+    clip-path: circle(0px at var(--theme-x, 50%) var(--theme-y, 50%));
+  }
+  to {
+    clip-path: circle(var(--theme-r, 150vmax) at var(--theme-x, 50%) var(--theme-y, 50%));
+  }
+}
+
+@keyframes themeRevealShrink {
+  from {
+    clip-path: circle(var(--theme-r, 150vmax) at var(--theme-x, 50%) var(--theme-y, 50%));
+  }
+  to {
+    clip-path: circle(0px at var(--theme-x, 50%) var(--theme-y, 50%));
+  }
 }
 
 /* Initial Site Entry Animation (plays once on app shell mount, never on route switch) */
