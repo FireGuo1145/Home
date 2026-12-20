@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router'
 import { useI18n } from '../i18n/index.tsx'
 
 interface ContextMenuProps {
   theme: 'light' | 'dark'
-  onToggleTheme: () => void
+  onToggleTheme: (e?: ReactMouseEvent<HTMLElement>) => void
   onOpenSearch: () => void
 }
 
@@ -391,9 +391,9 @@ export function ContextMenu({ theme, onToggleTheme, onOpenSearch }: ContextMenuP
             type="button"
             className="ctx-item"
             role="menuitem"
-            onClick={() => {
+            onClick={(e) => {
               closeMenu()
-              onToggleTheme()
+              onToggleTheme(e)
             }}
           >
             <span>{theme === 'dark' ? t('themeToLight') : t('themeToDark')}</span>

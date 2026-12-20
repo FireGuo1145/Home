@@ -90,6 +90,29 @@ button {
   cursor: pointer;
 }
 
+/* Theme Switch View Transition (radial expand / shrink) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 2;
+}
+
+html.theme-transition-shrink::view-transition-old(root) {
+  z-index: 2;
+}
+
+html.theme-transition-shrink::view-transition-new(root) {
+  z-index: 1;
+}
+
 /* Initial Site Entry Animation (plays once on app shell mount, never on route switch) */
 .app-shell {
   position: relative;
@@ -865,7 +888,7 @@ button {
 }
 
 .dock-pill.dragging {
-  transition: transform 60ms linear;
+  transition: none;
 }
 
 .dock-item {

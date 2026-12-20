@@ -1,4 +1,12 @@
-import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
+import {
+  useEffect,
+  useRef,
+  useState,
+  type MouseEvent as ReactMouseEvent,
+  type PointerEvent,
+  type ReactNode,
+} from 'react'
+import { flushSync } from 'react-dom'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import {
   ActivityIcon,
@@ -120,10 +128,16 @@ export function MainLayout() {
   // 移动端底部 Dock 拖拽状态
   const dockRef = useRef<HTMLElement | null>(null)
   const [isDragging, setIsDragging] = useState(false)
-  const [dragOffsetPx, setDragOffsetPx] = useState<number | null>(null)
+  const [dragPercent, setDragPercent] = useState<number | null>(null)
   const [previewIndex, setPreviewIndex] = useState<number | null>(null)
+  const [pendingNav, setPendingNav] = useState<{ index: number; fromPath: string } | null>(null)
   const dragPointerId = useRef<number | null>(null)
-  const pointerStartRef = useRef<{ x: number; index: number } | null>(null)
+  const pointerStartRef = useRef<{
+    x: number
+    index: number
+    startedOnActive: boolean
+    startPillPercent: number
+  } | null>(null)
   const hasDraggedRef = useRef(false)
 
   const activeIndex = (() => {
@@ -142,19 +156,22 @@ export function MainLayout() {
     return 0
   })()
 
-  const getIndexFromClientX = (clientX: number) => {
+  const settledIndex =
+    pendingNav && pendingNav.fromPath === location.pathname ? pendingNav.index : activeIndex
+
+  const maxPercent = (navItems.length - 1) * 100
+
+  const getDockMetrics = (clientX: number) => {
     const dock = dockRef.current
-    if (!dock) return { index: activeIndex, offsetPx: 0 }
+    if (!dock) return { index: settledIndex, percent: settledIndex * 100, slotWidth: 1 }
     const rect = dock.getBoundingClientRect()
-    const innerWidth = rect.width - 12 // 6px padding each side
+    const innerWidth = Math.max(1, rect.width - 12) // 6px padding each side
     const slotWidth = innerWidth / navItems.length
     const relX = clientX - rect.left - 6
-    const clampedOffset = Math.max(0, Math.min(innerWidth - slotWidth, relX - slotWidth / 2))
-    const index = Math.max(
-      0,
-      Math.min(navItems.length - 1, Math.floor(relX / slotWidth)),
-    )
-    return { index, offsetPx: clampedOffset }
+    const rawPercent = ((relX - slotWidth / 2) / slotWidth) * 100
+    const percent = Math.max(0, Math.min(maxPercent, rawPercent))
+    const index = Math.max(0, Math.min(navItems.length - 1, Math.floor(relX / slotWidth)))
+    return { index, percent, slotWidth }
   }
 
   const handleDockPointerDown = (e: PointerEvent<HTMLElement>) => {
@@ -162,22 +179,38 @@ export function MainLayout() {
     if (!dock) return
     dragPointerId.current = e.pointerId
     dock.setPointerCapture(e.pointerId)
-    const { index } = getIndexFromClientX(e.clientX)
-    pointerStartRef.current = { x: e.clientX, index }
+    const { index } = getDockMetrics(e.clientX)
+    pointerStartRef.current = {
+      x: e.clientX,
+      index,
+      startedOnActive: index === settledIndex,
+      startPillPercent: settledIndex * 100,
+    }
     hasDraggedRef.current = false
   }
 
   const handleDockPointerMove = (e: PointerEvent<HTMLElement>) => {
     if (dragPointerId.current !== e.pointerId || !pointerStartRef.current) return
-    const deltaX = Math.abs(e.clientX - pointerStartRef.current.x)
+    const deltaX = e.clientX - pointerStartRef.current.x
     if (!hasDraggedRef.current) {
-      if (deltaX < 6) return
+      if (Math.abs(deltaX) < 6) return
       hasDraggedRef.current = true
       setIsDragging(true)
     }
-    const { index, offsetPx } = getIndexFromClientX(e.clientX)
-    setDragOffsetPx(offsetPx)
-    setPreviewIndex(index)
+
+    const { percent: directPercent, slotWidth } = getDockMetrics(e.clientX)
+    const nextPercent = pointerStartRef.current.startedOnActive
+      ? Math.max(
+          0,
+          Math.min(maxPercent, pointerStartRef.current.startPillPercent + (deltaX / slotWidth) * 100),
+        )
+      : directPercent
+    const nextIndex = Math.max(
+      0,
+      Math.min(navItems.length - 1, Math.round(nextPercent / 100)),
+    )
+    setDragPercent(nextPercent)
+    setPreviewIndex(nextIndex)
   }
 
   const finishDockDrag = (e: PointerEvent<HTMLElement>, shouldNavigate: boolean) => {
@@ -187,28 +220,29 @@ export function MainLayout() {
       dock.releasePointerCapture(e.pointerId)
     }
     const wasDragging = hasDraggedRef.current
-    const fallbackIndex = pointerStartRef.current?.index ?? activeIndex
+    const fallbackIndex = pointerStartRef.current?.index ?? settledIndex
     const targetIndex = wasDragging
-      ? (previewIndex ?? getIndexFromClientX(e.clientX).index)
-      : getIndexFromClientX(e.clientX).index ?? fallbackIndex
+      ? (previewIndex ?? getDockMetrics(e.clientX).index)
+      : (getDockMetrics(e.clientX).index ?? fallbackIndex)
 
     dragPointerId.current = null
     pointerStartRef.current = null
     hasDraggedRef.current = false
     setIsDragging(false)
-    setDragOffsetPx(null)
+    setDragPercent(null)
     setPreviewIndex(null)
 
-    if (shouldNavigate && navItems[targetIndex] && targetIndex !== activeIndex) {
+    if (shouldNavigate && navItems[targetIndex] && targetIndex !== settledIndex) {
+      setPendingNav({ index: targetIndex, fromPath: location.pathname })
       navigate(navItems[targetIndex].path)
     }
   }
 
-  const displayIndex = isDragging && previewIndex !== null ? previewIndex : activeIndex
+  const displayIndex = isDragging && previewIndex !== null ? previewIndex : settledIndex
   const pillTransform =
-    isDragging && dragOffsetPx !== null
-      ? `translate3d(${dragOffsetPx}px, 0, 0) scale(1.03)`
-      : `translate3d(${activeIndex * 100}%, 0, 0) scale(1)`
+    isDragging && dragPercent !== null
+      ? `translate3d(${dragPercent}%, 0, 0) scale(1.03)`
+      : `translate3d(${settledIndex * 100}%, 0, 0) scale(1)`
 
   useEffect(() => {
     if (!themeReady) return
@@ -226,11 +260,85 @@ export function MainLayout() {
     return () => media.removeEventListener('change', onChange)
   }, [])
 
-  const toggleTheme = () => {
-    setTheme((prev) => {
-      const next: ThemeMode = prev === 'dark' ? 'light' : 'dark'
+  const toggleTheme = (e?: ReactMouseEvent<HTMLElement>) => {
+    const next: ThemeMode = theme === 'dark' ? 'light' : 'dark'
+    const applyTheme = () => {
+      document.documentElement.setAttribute('data-theme', next)
       localStorage.setItem('theme', next)
-      return next
+      setTheme(next)
+    }
+
+    if (typeof document === 'undefined' || typeof window === 'undefined') {
+      applyTheme()
+      return
+    }
+
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const doc = document as Document & {
+      startViewTransition?: (cb: () => void) => {
+        ready: Promise<void>
+        finished: Promise<void>
+      }
+    }
+
+    if (!doc.startViewTransition || prefersReducedMotion) {
+      applyTheme()
+      return
+    }
+
+    let x = window.innerWidth / 2
+    let y = window.innerHeight / 2
+    if (e) {
+      if (e.clientX || e.clientY) {
+        x = e.clientX
+        y = e.clientY
+      } else if (e.currentTarget) {
+        const rect = e.currentTarget.getBoundingClientRect()
+        x = rect.left + rect.width / 2
+        y = rect.top + rect.height / 2
+      }
+    }
+
+    const endRadius = Math.hypot(
+      Math.max(x, window.innerWidth - x),
+      Math.max(y, window.innerHeight - y),
+    )
+
+    // 浅色 -> 深色：从点击处向外圆形扩散放开；深色 -> 浅色：从全屏向点击处圆形缩回
+    const isShrinking = next === 'light'
+    const root = document.documentElement
+    root.classList.toggle('theme-transition-shrink', isShrinking)
+
+    const transition = doc.startViewTransition(() => {
+      flushSync(applyTheme)
+    })
+
+    void transition.ready
+      .then(() => {
+        const clipPath = [
+          `circle(0px at ${x}px ${y}px)`,
+          `circle(${endRadius}px at ${x}px ${y}px)`,
+        ]
+        root.animate(
+          {
+            clipPath: isShrinking ? [...clipPath].reverse() : clipPath,
+          },
+          {
+            duration: 500,
+            easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+            fill: 'both',
+            pseudoElement: isShrinking
+              ? '::view-transition-old(root)'
+              : '::view-transition-new(root)',
+          },
+        )
+      })
+      .catch(() => {
+        // 忽略中断的过渡
+      })
+
+    void transition.finished.finally(() => {
+      root.classList.remove('theme-transition-shrink')
     })
   }
 
