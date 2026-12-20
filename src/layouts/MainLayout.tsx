@@ -123,6 +123,8 @@ export function MainLayout() {
   const [dragOffsetPx, setDragOffsetPx] = useState<number | null>(null)
   const [previewIndex, setPreviewIndex] = useState<number | null>(null)
   const dragPointerId = useRef<number | null>(null)
+  const pointerStartRef = useRef<{ x: number; index: number } | null>(null)
+  const hasDraggedRef = useRef(false)
 
   const activeIndex = (() => {
     const p = location.pathname
@@ -160,14 +162,19 @@ export function MainLayout() {
     if (!dock) return
     dragPointerId.current = e.pointerId
     dock.setPointerCapture(e.pointerId)
-    const { index, offsetPx } = getIndexFromClientX(e.clientX)
-    setIsDragging(true)
-    setDragOffsetPx(offsetPx)
-    setPreviewIndex(index)
+    const { index } = getIndexFromClientX(e.clientX)
+    pointerStartRef.current = { x: e.clientX, index }
+    hasDraggedRef.current = false
   }
 
   const handleDockPointerMove = (e: PointerEvent<HTMLElement>) => {
-    if (!isDragging || dragPointerId.current !== e.pointerId) return
+    if (dragPointerId.current !== e.pointerId || !pointerStartRef.current) return
+    const deltaX = Math.abs(e.clientX - pointerStartRef.current.x)
+    if (!hasDraggedRef.current) {
+      if (deltaX < 6) return
+      hasDraggedRef.current = true
+      setIsDragging(true)
+    }
     const { index, offsetPx } = getIndexFromClientX(e.clientX)
     setDragOffsetPx(offsetPx)
     setPreviewIndex(index)
@@ -179,8 +186,15 @@ export function MainLayout() {
     if (dock?.hasPointerCapture(e.pointerId)) {
       dock.releasePointerCapture(e.pointerId)
     }
-    const targetIndex = previewIndex ?? activeIndex
+    const wasDragging = hasDraggedRef.current
+    const fallbackIndex = pointerStartRef.current?.index ?? activeIndex
+    const targetIndex = wasDragging
+      ? (previewIndex ?? getIndexFromClientX(e.clientX).index)
+      : getIndexFromClientX(e.clientX).index ?? fallbackIndex
+
     dragPointerId.current = null
+    pointerStartRef.current = null
+    hasDraggedRef.current = false
     setIsDragging(false)
     setDragOffsetPx(null)
     setPreviewIndex(null)
@@ -190,11 +204,11 @@ export function MainLayout() {
     }
   }
 
-  const displayIndex = previewIndex ?? activeIndex
+  const displayIndex = isDragging && previewIndex !== null ? previewIndex : activeIndex
   const pillTransform =
     isDragging && dragOffsetPx !== null
       ? `translate3d(${dragOffsetPx}px, 0, 0) scale(1.03)`
-      : `translate3d(${activeIndex * 100}%, 0, 0)`
+      : `translate3d(${activeIndex * 100}%, 0, 0) scale(1)`
 
   useEffect(() => {
     if (!themeReady) return
