@@ -27,7 +27,7 @@ const translations = {
     // Home
     heroEyebrow: '开发者 · Linux 爱好者 · 开源技术爱好者',
     heroSubtitle:
-      '一只 MtF 小猫娘，热爱编程与开源技术，喜欢折腾 Linux、研究底层原理，也喜欢从零开始构建有趣的项目喵！',
+      '热爱编程与开源技术，喜欢折腾 Linux、研究底层原理，也喜欢从零开始构建有趣的项目喵！',
     btnViewProjects: '查看项目',
     btnArticles: '文章',
     cardIdentityVal: 'MtF 小猫娘',
@@ -45,7 +45,8 @@ const translations = {
     skillsEyebrow: '技能',
     skillsTitle: '擅长的或会的',
     bioEyebrow: 'ABOUT ME · 碎碎念',
-    personaEyebrow: 'PERSONA · 自设（点击放大）',
+    personaEyebrow: 'PERSONA · 羽奈设定图（点击放大）',
+    personaAlt: '羽奈设定图',
 
     // Projects
     projectsTitle: '项目',
@@ -179,7 +180,7 @@ const translations = {
 
     heroEyebrow: 'Developer · Linux Enthusiast · Open Source',
     heroSubtitle:
-      'An MtF catgirl who loves coding & open source, tinkering with Linux, exploring low-level internals, and building fun projects from scratch!',
+      'Loves coding & open source, tinkering with Linux, exploring low-level internals, and building fun projects from scratch!',
     btnViewProjects: 'Projects',
     btnArticles: 'Articles',
     cardIdentityVal: 'MtF Catgirl',
@@ -197,7 +198,8 @@ const translations = {
     skillsEyebrow: 'SKILLS',
     skillsTitle: 'What I Use',
     bioEyebrow: 'ABOUT ME · NOTES',
-    personaEyebrow: 'PERSONA · OC (Click to zoom)',
+    personaEyebrow: 'PERSONA · Hana Character Sheet (Click to zoom)',
+    personaAlt: 'Hana character sheet',
 
     projectsTitle: 'Projects',
     projectsDesc: 'My open-source repositories, websites, and blog articles.',
@@ -326,7 +328,7 @@ const translations = {
 
     heroEyebrow: '開発者 · Linux 愛好家 · オープンソース',
     heroSubtitle:
-      'プログラミングとオープンソースが大好きな MtF 猫娘です。Linux をいじったり、低レイヤーの仕組みを調べたり、ゼロから面白いプロジェクトを作るのが好きですにゃ！',
+      'プログラミングとオープンソースが大好きで、Linux をいじったり、低レイヤーの仕組みを調べたり、ゼロから面白いプロジェクトを作るのが好きですにゃ！',
     btnViewProjects: 'プロジェクトを見る',
     btnArticles: '記事',
     cardIdentityVal: 'MtF 猫娘',
@@ -344,7 +346,8 @@ const translations = {
     skillsEyebrow: 'スキル',
     skillsTitle: '得意・使える技術',
     bioEyebrow: 'ABOUT ME · ひとりごと',
-    personaEyebrow: 'PERSONA · うちの子（クリックで拡大）',
+    personaEyebrow: 'PERSONA · Hana 設定画（クリックで拡大）',
+    personaAlt: 'Hana 設定画',
 
     projectsTitle: 'プロジェクト',
     projectsDesc: 'オープンソースリポジトリ、個人サイト、ブログ記事。',

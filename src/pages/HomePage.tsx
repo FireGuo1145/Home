@@ -97,21 +97,21 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* 自设图（点击放大预览） */}
+      {/* 羽奈设定图（点击放大预览） */}
       <section className="card card-interactive reveal stagger-4" style={{ padding: 20 }}>
         <p className="eyebrow" style={{ marginBottom: 12 }}>
           {t('personaEyebrow')}
         </p>
         <img
           src="/oc.webp"
-          alt="FireGuo 自设"
+          alt={t('personaAlt')}
           loading="lazy"
           onClick={(e) => {
             const img = e.currentTarget
             void openImageLightbox([
               {
                 src: img.currentSrc || '/oc.webp',
-                alt: 'FireGuo 自设',
+                alt: t('personaAlt'),
                 element: img,
               },
             ])
