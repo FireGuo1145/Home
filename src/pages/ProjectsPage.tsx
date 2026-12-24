@@ -8,6 +8,7 @@ import {
   DriveIcon,
   GitBranchIcon,
   GithubIcon,
+  MemoIcon,
 } from '../components/Icons.tsx'
 import { FeaturedPosts } from '../components/FeaturedPosts.tsx'
 import { PaginatedPosts } from '../components/PaginatedPosts.tsx'
@@ -75,6 +76,14 @@ const sites: SiteItem[] = [
     icon: <CodeIcon size={24} />,
     accentBg: 'rgba(14, 165, 233, 0.12)',
     accentColor: '#0ea5e9',
+  },
+  {
+    title: 'FireGuoの空间',
+    url: 'https://memo.fireguo.com',
+    description: 'FireGuo的碎碎念区',
+    icon: <MemoIcon size={24} />,
+    accentBg: 'rgba(236, 72, 153, 0.12)',
+    accentColor: '#ec4899',
   },
 ]
 
