@@ -1757,6 +1757,83 @@ html.theme-transition-shrink::view-transition-new(root) {
   box-shadow: var(--shadow-sm);
 }
 
+/* Home Profile Switcher (FireGuo / Hana) */
+.profile-tab-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.profile-tab-panel {
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+}
+
+.hana-tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.hana-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.hana-battery-meter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.hana-battery-shell {
+  position: relative;
+  width: 34px;
+  height: 12px;
+  padding: 2px;
+  border-radius: 4px;
+  border: 1px solid var(--border-hover);
+  background: var(--bg-subtle);
+  display: inline-flex;
+  align-items: center;
+}
+
+.hana-battery-shell::after {
+  content: '';
+  position: absolute;
+  right: -3px;
+  top: 3px;
+  width: 2px;
+  height: 4px;
+  border-radius: 0 2px 2px 0;
+  background: var(--border-hover);
+}
+
+.hana-battery-fill {
+  width: 22%;
+  height: 100%;
+  border-radius: 2px;
+  background: #f59e0b;
+}
+
+.hana-battery-text {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
 /* Pagination */
 .pagination-bar {
   display: flex;
