@@ -72,4 +72,10 @@ export const friendLinks = [
     url: 'https://blog.cn059.com',
     avatar: 'https://bu.dusays.com/2025/10/09/68e798c0a1dc6.jpg',
   },
+  {
+    name: 'YukiLog',
+    description: '这里分享她所热爱的技术、思考，以及情绪、挣扎',
+    url: 'https://blog.yeastar.xin',
+    avatar: 'https://q1.qlogo.cn/g?b=qq&nk=1303028790&s=640',
+  },
 ]
