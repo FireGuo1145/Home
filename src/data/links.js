@@ -66,4 +66,10 @@ export const friendLinks = [
     rss: 'https://www.6665544.xyz/?feed=rss2',
     avatar: 'https://www.6665544.xyz/wp-content/uploads/2022/09/touxiang.jpg',
   },
+  {
+    name: 'CN059的技术博客',
+    description: '喜欢技术，喜欢你',
+    url: 'https://blog.cn059.com',
+    avatar: 'https://bu.dusays.com/2025/10/09/68e798c0a1dc6.jpg',
+  },
 ]
