@@ -74,7 +74,11 @@ function getStatusMeta(status?: number) {
   }
 }
 
-export function StatusPage() {
+interface StatusPageProps {
+  embedded?: boolean
+}
+
+export function StatusPage({ embedded = false }: StatusPageProps = {}) {
   const { t } = useI18n()
   const [pageData, setPageData] = useState<StatusPageResponse | null>(null)
   const [hbData, setHbData] = useState<HeartbeatResponse | null>(null)
@@ -130,33 +134,70 @@ export function StatusPage() {
 
   return (
     <>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 12, flexWrap: 'wrap' }}>
-        <div>
-          <p className="eyebrow">SERVICE STATUS</p>
-          <h1 className="section-title">{t('statusTitle')}</h1>
-          {updatedAt && <p className="section-desc">{t('updatedAt', { time: updatedAt })}</p>}
+      {embedded ? (
+        <div className="memo-toolbar">
+          <span className="card-text">
+            {updatedAt ? t('updatedAt', { time: updatedAt }) : t('statusTitle')}
+          </span>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              style={{ padding: '7px 14px', fontSize: 13 }}
+              onClick={() => void load()}
+              disabled={loading}
+            >
+              {loading ? t('refreshing') : t('refresh')}
+            </button>
+            <a
+              href="https://uptime.fireguo.com"
+              target="_blank"
+              rel="noreferrer"
+              className="btn btn-primary"
+              style={{ padding: '7px 14px', fontSize: 13 }}
+            >
+              <span>{t('originSite')}</span>
+              <ArrowUpRightIcon size={14} />
+            </a>
+          </div>
         </div>
+      ) : (
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'flex-end',
+            gap: 12,
+            flexWrap: 'wrap',
+          }}
+        >
+          <div>
+            <p className="eyebrow">SERVICE STATUS</p>
+            <h1 className="section-title">{t('statusTitle')}</h1>
+            {updatedAt && <p className="section-desc">{t('updatedAt', { time: updatedAt })}</p>}
+          </div>
 
-        <div style={{ display: 'flex', gap: 8 }}>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={() => void load()}
-            disabled={loading}
-          >
-            {loading ? t('refreshing') : t('refresh')}
-          </button>
-          <a
-            href="https://uptime.fireguo.com"
-            target="_blank"
-            rel="noreferrer"
-            className="btn btn-primary"
-          >
-            <span>{t('originSite')}</span>
-            <ArrowUpRightIcon />
-          </a>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => void load()}
+              disabled={loading}
+            >
+              {loading ? t('refreshing') : t('refresh')}
+            </button>
+            <a
+              href="https://uptime.fireguo.com"
+              target="_blank"
+              rel="noreferrer"
+              className="btn btn-primary"
+            >
+              <span>{t('originSite')}</span>
+              <ArrowUpRightIcon />
+            </a>
+          </div>
         </div>
-      </div>
+      )}
 
       {loading && !pageData && (
         <section className="card reveal stagger-1">

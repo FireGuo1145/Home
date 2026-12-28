@@ -108,6 +108,12 @@ const pages = [
     description: 'FireGuoの小窝全部文章归档。',
   },
   {
+    route: '/memo',
+    file: 'memo/index.html',
+    title: '空间 — FireGuoの小窝',
+    description: 'FireGuo 的日常碎碎念与空间动态。',
+  },
+  {
     route: '/tags',
     file: 'tags/index.html',
     title: '标签 — FireGuoの小窝',

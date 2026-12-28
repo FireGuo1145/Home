@@ -11,8 +11,8 @@ import {
   MemoIcon,
 } from '../components/Icons.tsx'
 import { FeaturedPosts } from '../components/FeaturedPosts.tsx'
-import { PaginatedPosts } from '../components/PaginatedPosts.tsx'
 import { GitHubHeatmap } from '../components/GitHubHeatmap.tsx'
+import { StatusPage } from './StatusPage.tsx'
 import {
   INITIAL_FEATURED_REPOS,
   fetchFeaturedRepos,
@@ -21,7 +21,7 @@ import {
 } from '../data/repos.ts'
 import { useI18n } from '../i18n/index.tsx'
 
-export type ProjectTab = 'repos' | 'sites' | 'articles'
+export type ProjectTab = 'repos' | 'sites' | 'status'
 
 interface ProjectsPageProps {
   activeTab?: ProjectTab
@@ -145,7 +145,7 @@ export function ProjectsPage({ activeTab = 'repos' }: ProjectsPageProps) {
             [
               { key: 'repos', label: t('tabRepos'), to: '/projects' },
               { key: 'sites', label: t('tabSites'), to: '/sites' },
-              { key: 'articles', label: t('tabArticles'), to: '/archives' },
+              { key: 'status', label: t('tabStatus'), to: '/status' },
             ] as const
           ).map((item) => (
             <Link
@@ -338,7 +338,7 @@ export function ProjectsPage({ activeTab = 'repos' }: ProjectsPageProps) {
         </>
       )}
 
-      {tab === 'articles' && <PaginatedPosts />}
+      {tab === 'status' && <StatusPage embedded />}
     </>
   )
 }

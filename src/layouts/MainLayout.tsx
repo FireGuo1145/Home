@@ -9,7 +9,7 @@ import {
 import { flushSync } from 'react-dom'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import {
-  ActivityIcon,
+  BlogIcon,
   GithubIcon,
   GlobeIcon,
   HomeIcon,
@@ -22,6 +22,7 @@ import {
 } from '../components/Icons.tsx'
 import { SearchModal } from '../components/SearchModal.tsx'
 import { ContextMenu } from '../components/ContextMenu.tsx'
+import { CursorEffects } from '../components/CursorEffects.tsx'
 import { EntrySplash } from '../components/EntrySplash.tsx'
 import { getPostBySlug } from '../data/posts.ts'
 import { LANG_LABELS, useI18n, type TranslationKey } from '../i18n/index.tsx'
@@ -35,6 +36,7 @@ function getDocumentTitle(pathname: string): string {
   if (clean === '/sites') return `我的网站 — ${SITE_NAME}`
   if (clean === '/status') return `网站状态检测 — ${SITE_NAME}`
   if (clean === '/links') return `朋友 — ${SITE_NAME}`
+  if (clean === '/memo') return `空间 — ${SITE_NAME}`
   if (clean === '/archives' || clean.startsWith('/archives/page/')) {
     return `文章列表 — ${SITE_NAME}`
   }
@@ -64,8 +66,8 @@ interface NavItem {
 
 const navItems: NavItem[] = [
   { labelKey: 'navOverview', path: '/', icon: <HomeIcon /> },
+  { labelKey: 'navArticles', path: '/archives', icon: <BlogIcon size={18} /> },
   { labelKey: 'navProjects', path: '/projects', icon: <GlobeIcon /> },
-  { labelKey: 'navStatus', path: '/status', icon: <ActivityIcon size={18} /> },
   { labelKey: 'navLinks', path: '/links', icon: <LinksIcon /> },
 ]
 
@@ -94,8 +96,11 @@ export function MainLayout() {
 
   const pageKey = (() => {
     const p = location.pathname
-    if (p === '/projects' || p === '/sites' || p === '/archives' || p.startsWith('/archives/page/')) {
+    if (p === '/projects' || p === '/sites' || p === '/status') {
       return 'projects-group'
+    }
+    if (p === '/archives' || p.startsWith('/archives/page/') || p === '/memo') {
+      return 'articles-group'
     }
     if (p === '/tags' || p.startsWith('/tags/')) {
       return 'tags-group'
@@ -143,15 +148,16 @@ export function MainLayout() {
   const activeIndex = (() => {
     const p = location.pathname
     if (
-      p.startsWith('/projects') ||
-      p.startsWith('/sites') ||
       p.startsWith('/archives') ||
+      p.startsWith('/memo') ||
       p.startsWith('/tags') ||
       p.startsWith('/categories')
     ) {
       return 1
     }
-    if (p.startsWith('/status')) return 2
+    if (p.startsWith('/projects') || p.startsWith('/sites') || p.startsWith('/status')) {
+      return 2
+    }
     if (p.startsWith('/links')) return 3
     return 0
   })()
@@ -494,6 +500,7 @@ export function MainLayout() {
         onToggleTheme={toggleTheme}
         onOpenSearch={() => setSearchOpen(true)}
       />
+      <CursorEffects />
     </div>
   )
 }
