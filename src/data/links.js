@@ -78,4 +78,10 @@ export const friendLinks = [
     url: 'https://blog.yeastar.xin',
     avatar: 'https://q1.qlogo.cn/g?b=qq&nk=1303028790&s=640',
   },
+  {
+    name: 'Smirnova Anya',
+    description: 'Smirnova Anya builds quiet, deliberate software in the open.',
+    url: 'https://mahiro.uk/',
+    avatar: 'https://mahiro.uk/avatar.jpg',
+  },
 ]
