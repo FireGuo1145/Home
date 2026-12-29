@@ -4,6 +4,7 @@ import { MainLayout } from './layouts/MainLayout.tsx'
 import { HomePage } from './pages/HomePage.tsx'
 import { ProjectsPage } from './pages/ProjectsPage.tsx'
 import { ArticlesPage } from './pages/ArticlesPage.tsx'
+import { CollectionDetailPage } from './pages/CollectionDetailPage.tsx'
 import { LinksPage } from './pages/LinksPage.tsx'
 import { PostDetailPage } from './pages/PostDetailPage.tsx'
 import { TaxonomyPage } from './pages/TaxonomyPage.tsx'
@@ -19,6 +20,8 @@ export const routes: RouteObject[] = [
       { path: 'status', element: <ProjectsPage activeTab="status" /> },
       { path: 'archives', element: <ArticlesPage activeTab="articles" /> },
       { path: 'archives/page/:page', element: <ArticlesPage activeTab="articles" /> },
+      { path: 'collections', element: <ArticlesPage activeTab="collections" /> },
+      { path: 'collections/:slug', element: <CollectionDetailPage /> },
       { path: 'memo', element: <ArticlesPage activeTab="memo" /> },
       { path: 'archives/:slug', element: <PostDetailPage /> },
       { path: 'tags', element: <TaxonomyPage mode="tags" /> },

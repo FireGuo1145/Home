@@ -25,6 +25,7 @@ import { ContextMenu } from '../components/ContextMenu.tsx'
 import { CursorEffects } from '../components/CursorEffects.tsx'
 import { EntrySplash } from '../components/EntrySplash.tsx'
 import { getPostBySlug } from '../data/posts.ts'
+import { getCollectionBySlug } from '../data/collections.ts'
 import { LANG_LABELS, useI18n, type TranslationKey } from '../i18n/index.tsx'
 
 const SITE_NAME = 'FireGuoの小窝'
@@ -37,6 +38,12 @@ function getDocumentTitle(pathname: string): string {
   if (clean === '/status') return `网站状态检测 — ${SITE_NAME}`
   if (clean === '/links') return `朋友 — ${SITE_NAME}`
   if (clean === '/memo') return `空间 — ${SITE_NAME}`
+  if (clean === '/collections') return `集合 — ${SITE_NAME}`
+  if (clean.startsWith('/collections/')) {
+    const slug = clean.slice('/collections/'.length)
+    const col = getCollectionBySlug(slug)
+    return col ? `${col.title} — 集合 — ${SITE_NAME}` : `集合未找到 — ${SITE_NAME}`
+  }
   if (clean === '/archives' || clean.startsWith('/archives/page/')) {
     return `文章列表 — ${SITE_NAME}`
   }
@@ -99,7 +106,12 @@ export function MainLayout() {
     if (p === '/projects' || p === '/sites' || p === '/status') {
       return 'projects-group'
     }
-    if (p === '/archives' || p.startsWith('/archives/page/') || p === '/memo') {
+    if (
+      p === '/archives' ||
+      p.startsWith('/archives/page/') ||
+      p === '/collections' ||
+      p === '/memo'
+    ) {
       return 'articles-group'
     }
     if (p === '/tags' || p.startsWith('/tags/')) {
@@ -149,6 +161,7 @@ export function MainLayout() {
     const p = location.pathname
     if (
       p.startsWith('/archives') ||
+      p.startsWith('/collections') ||
       p.startsWith('/memo') ||
       p.startsWith('/tags') ||
       p.startsWith('/categories')

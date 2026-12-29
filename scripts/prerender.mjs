@@ -70,6 +70,24 @@ const postMetas = collectMarkdownFiles(postsDir)
 const tagSet = new Set(postMetas.flatMap((p) => p.tags))
 const catSet = new Set(postMetas.flatMap((p) => p.categories))
 
+function extractCollectionMetas() {
+  const filePath = path.join(rootDir, 'src', 'data', 'collections.ts')
+  if (!fs.existsSync(filePath)) return []
+  const raw = fs.readFileSync(filePath, 'utf-8')
+  const matches = [
+    ...raw.matchAll(
+      /slug:\s*'([^']+)'[\s\S]*?title:\s*'([^']+)'[\s\S]*?description:\s*(?:'([^']*)'|\n\s*'([^']*)')/g,
+    ),
+  ]
+  return matches.map((m) => ({
+    slug: m[1],
+    title: m[2],
+    description: m[3] || m[4] || m[2],
+  }))
+}
+
+const collectionMetas = extractCollectionMetas()
+
 const pages = [
   {
     route: '/',
@@ -108,11 +126,23 @@ const pages = [
     description: 'FireGuoの小窝全部文章归档。',
   },
   {
+    route: '/collections',
+    file: 'collections/index.html',
+    title: '集合 — FireGuoの小窝',
+    description: 'FireGuoの小窝专题文章集合目录。',
+  },
+  {
     route: '/memo',
     file: 'memo/index.html',
     title: '空间 — FireGuoの小窝',
     description: 'FireGuo 的日常碎碎念与空间动态。',
   },
+  ...collectionMetas.map((c) => ({
+    route: `/collections/${encodeURIComponent(c.slug)}`,
+    file: `collections/${c.slug}/index.html`,
+    title: `${c.title} — 集合 — FireGuoの小窝`,
+    description: c.description,
+  })),
   {
     route: '/tags',
     file: 'tags/index.html',
