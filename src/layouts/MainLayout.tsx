@@ -475,6 +475,45 @@ export function MainLayout() {
         <div key={pageKey} className="page-container">
           <Outlet />
         </div>
+
+        <footer className="site-footer">
+          <a
+            href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans"
+            target="_blank"
+            rel="license noreferrer"
+            className="site-license-link"
+            aria-label="CC BY-NC-SA 4.0"
+          >
+            <span className="site-license-icons" aria-hidden="true">
+              {/* CC */}
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <circle cx="12" cy="12" r="10" />
+                <path d="M10.8 9.6a3 3 0 1 0 0 4.8" strokeLinecap="round" />
+                <path d="M16.2 9.6a3 3 0 1 0 0 4.8" strokeLinecap="round" />
+              </svg>
+              {/* BY */}
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <circle cx="12" cy="12" r="10" />
+                <circle cx="12" cy="8.2" r="1.7" fill="currentColor" stroke="none" />
+                <path d="M9.5 17.5v-4.2c0-.9.7-1.6 1.6-1.6h1.8c.9 0 1.6.7 1.6 1.6v4.2" strokeLinecap="round" />
+              </svg>
+              {/* NC */}
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <circle cx="12" cy="12" r="10" />
+                <path d="M14.3 9.3c-.5-.6-1.4-1-2.3-1-1.3 0-2.3.7-2.3 1.7 0 1 .9 1.5 2.3 1.8 1.5.3 2.4.8 2.4 1.9 0 1.1-1 1.8-2.4 1.8-1 0-2-.4-2.5-1.1" strokeLinecap="round" />
+                <line x1="12" y1="6.8" x2="12" y2="17.2" strokeLinecap="round" />
+                <line x1="5.5" y1="5.5" x2="18.5" y2="18.5" strokeLinecap="round" />
+              </svg>
+              {/* SA */}
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <circle cx="12" cy="12" r="10" />
+                <path d="M9.4 9.5a4.2 4.2 0 1 1-.6 4.8" strokeLinecap="round" />
+                <polyline points="7.5 10.2 9.4 9.5 10.2 7.6" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </span>
+            <span className="site-license-text">CC BY-NC-SA 4.0</span>
+          </a>
+        </footer>
       </main>
 
       {/* 手机端：悬浮毛玻璃底部导航（支持点击与拖拽切换） */}
