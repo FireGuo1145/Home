@@ -96,4 +96,10 @@ export const friendLinks = [
     url: 'https://amiartisan.com/',
     avatar: 'https://amiartisan.com/avatar.jpeg',
   },
+  {
+    name: '泠云的幻想乡',
+    description: '趁世界还未重启之前 约一次爱恋',
+    url: 'https://rhen.cloud',
+    avatar: 'https://rhen.cloud/avatar.webp',
+  },
 ]

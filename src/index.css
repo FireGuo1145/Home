@@ -1237,6 +1237,11 @@ html.theme-transition-shrink::view-transition-new(root) {
   font-weight: 600;
 }
 
+.heatmap-total-num {
+  font-variant-numeric: tabular-nums;
+  display: inline-block;
+}
+
 .heatmap-legend {
   display: inline-flex;
   align-items: center;
@@ -1271,6 +1276,34 @@ html.theme-transition-shrink::view-transition-new(root) {
   border: none;
   border-radius: 3px;
   transition: transform 140ms ease, outline-color 140ms ease;
+}
+
+.heatmap-cell-animated {
+  animation: heatmapCellLightUp 420ms cubic-bezier(0.22, 1, 0.36, 1) var(--cell-delay, 0ms) backwards;
+}
+
+@keyframes heatmapCellLightUp {
+  0% {
+    opacity: 0;
+    transform: scale(0.55);
+    filter: brightness(0.6);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.16);
+    filter: brightness(1.22);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    filter: brightness(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .heatmap-cell-animated {
+    animation: none;
+  }
 }
 
 .heatmap-cell:hover,
