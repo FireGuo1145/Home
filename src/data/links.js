@@ -84,4 +84,10 @@ export const friendLinks = [
     url: 'https://mahiro.uk/',
     avatar: 'https://mahiro.uk/avatar.jpg',
   },
+  {
+    name: '柠凉的小站',
+    description: '柠凉的个人简介与记录生活',
+    url: 'https://8526.nl',
+    avatar: 'https://8526.nl/avatar.png',
+  },
 ]
