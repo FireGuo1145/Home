@@ -90,4 +90,10 @@ export const friendLinks = [
     url: 'https://8526.nl',
     avatar: 'https://8526.nl/avatar.png',
   },
+  {
+    name: '小夕的猫窝',
+    description: '一只猫娘（？）的可爱小窝',
+    url: 'https://amiartisan.com/',
+    avatar: 'https://amiartisan.com/avatar.jpeg',
+  },
 ]
