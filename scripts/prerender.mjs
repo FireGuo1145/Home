@@ -114,6 +114,12 @@ const pages = [
     description: 'FireGuo 个人站点与在线服务实时运行状态监测。',
   },
   {
+    route: '/playlist',
+    file: 'playlist/index.html',
+    title: '歌单 — FireGuoの小窝',
+    description: 'FireGuo 喜欢的网易云音乐歌单列表。',
+  },
+  {
     route: '/links',
     file: 'links/index.html',
     title: '友情链接 — FireGuoの小窝',

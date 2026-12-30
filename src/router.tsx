@@ -18,6 +18,7 @@ export const routes: RouteObject[] = [
       { path: 'projects', element: <ProjectsPage activeTab="repos" /> },
       { path: 'sites', element: <ProjectsPage activeTab="sites" /> },
       { path: 'status', element: <ProjectsPage activeTab="status" /> },
+      { path: 'playlist', element: <ProjectsPage activeTab="playlist" /> },
       { path: 'archives', element: <ArticlesPage activeTab="articles" /> },
       { path: 'archives/page/:page', element: <ArticlesPage activeTab="articles" /> },
       { path: 'collections', element: <ArticlesPage activeTab="collections" /> },

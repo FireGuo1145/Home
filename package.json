@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build && vite build --ssr src/entry-server.tsx --outDir dist-ssr && node scripts/prerender.mjs && pagefind --site dist",
+    "fetch:playlist": "node scripts/fetch-playlist.mjs",
+    "build": "node scripts/fetch-playlist.mjs && tsc -b && vite build && vite build --ssr src/entry-server.tsx --outDir dist-ssr && node scripts/prerender.mjs && pagefind --site dist",
     "lint": "oxlint",
     "preview": "vite preview"
   },

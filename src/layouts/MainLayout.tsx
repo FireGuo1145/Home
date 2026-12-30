@@ -36,6 +36,7 @@ function getDocumentTitle(pathname: string): string {
   if (clean === '/projects') return `项目 — ${SITE_NAME}`
   if (clean === '/sites') return `我的网站 — ${SITE_NAME}`
   if (clean === '/status') return `网站状态检测 — ${SITE_NAME}`
+  if (clean === '/playlist') return `歌单 — ${SITE_NAME}`
   if (clean === '/links') return `朋友 — ${SITE_NAME}`
   if (clean === '/memo') return `空间 — ${SITE_NAME}`
   if (clean === '/collections') return `集合 — ${SITE_NAME}`
@@ -103,7 +104,7 @@ export function MainLayout() {
 
   const pageKey = (() => {
     const p = location.pathname
-    if (p === '/projects' || p === '/sites' || p === '/status') {
+    if (p === '/projects' || p === '/sites' || p === '/status' || p === '/playlist') {
       return 'projects-group'
     }
     if (
@@ -168,7 +169,12 @@ export function MainLayout() {
     ) {
       return 1
     }
-    if (p.startsWith('/projects') || p.startsWith('/sites') || p.startsWith('/status')) {
+    if (
+      p.startsWith('/projects') ||
+      p.startsWith('/sites') ||
+      p.startsWith('/status') ||
+      p.startsWith('/playlist')
+    ) {
       return 2
     }
     if (p.startsWith('/links')) return 3

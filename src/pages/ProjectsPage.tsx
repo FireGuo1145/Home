@@ -3,7 +3,6 @@ import { Link } from 'react-router'
 import {
   ActivityIcon,
   ArrowUpRightIcon,
-  BlogIcon,
   CodeIcon,
   DriveIcon,
   GitBranchIcon,
@@ -12,6 +11,7 @@ import {
 } from '../components/Icons.tsx'
 import { FeaturedPosts } from '../components/FeaturedPosts.tsx'
 import { GitHubHeatmap } from '../components/GitHubHeatmap.tsx'
+import { PlaylistView } from '../components/PlaylistView.tsx'
 import { StatusPage } from './StatusPage.tsx'
 import {
   INITIAL_FEATURED_REPOS,
@@ -21,7 +21,7 @@ import {
 } from '../data/repos.ts'
 import { useI18n } from '../i18n/index.tsx'
 
-export type ProjectTab = 'repos' | 'sites' | 'status'
+export type ProjectTab = 'repos' | 'sites' | 'status' | 'playlist'
 
 interface ProjectsPageProps {
   activeTab?: ProjectTab
@@ -37,14 +37,6 @@ interface SiteItem {
 }
 
 const sites: SiteItem[] = [
-  {
-    title: '博客',
-    url: 'https://blog.fireguo.com',
-    description: '记录技术笔记、折腾经历与日常思考。',
-    icon: <BlogIcon size={24} />,
-    accentBg: 'rgba(99, 102, 241, 0.12)',
-    accentColor: '#6366f1',
-  },
   {
     title: '网盘',
     url: 'https://pan.fireguo.com',
@@ -146,6 +138,7 @@ export function ProjectsPage({ activeTab = 'repos' }: ProjectsPageProps) {
               { key: 'repos', label: t('tabRepos'), to: '/projects' },
               { key: 'sites', label: t('tabSites'), to: '/sites' },
               { key: 'status', label: t('tabStatus'), to: '/status' },
+              { key: 'playlist', label: t('tabPlaylist'), to: '/playlist' },
             ] as const
           ).map((item) => (
             <Link
@@ -339,6 +332,7 @@ export function ProjectsPage({ activeTab = 'repos' }: ProjectsPageProps) {
       )}
 
       {tab === 'status' && <StatusPage embedded />}
+      {tab === 'playlist' && <PlaylistView />}
     </>
   )
 }
