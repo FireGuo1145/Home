@@ -71,6 +71,11 @@ const translations = {
     hanaTagMusic: '轻音乐',
     hanaTagShy: '社恐',
     hanaTagLowEnergy: '低社交能量',
+    coffeeEyebrow: 'SUPPORT · BUY ME A COFFEE',
+    coffeeTitle: '请我喝杯咖啡',
+    coffeeDesc: '如果我的项目或文章对你有帮助，欢迎请我喝杯咖啡喵～',
+    coffeeCopy: '一键复制',
+    coffeeCopied: '已复制 ✓',
 
     // Projects
     projectsTitle: '项目',
@@ -308,6 +313,11 @@ const translations = {
     hanaTagMusic: 'Light Music',
     hanaTagShy: 'Socially Anxious',
     hanaTagLowEnergy: 'Low Social Battery',
+    coffeeEyebrow: 'SUPPORT · BUY ME A COFFEE',
+    coffeeTitle: 'Buy Me a Coffee',
+    coffeeDesc: 'If my projects or posts helped you, feel free to buy me a coffee!',
+    coffeeCopy: 'Copy',
+    coffeeCopied: 'Copied ✓',
 
     projectsTitle: 'Projects',
     projectsDesc: 'My open-source repositories, websites, and service uptime status.',
@@ -540,6 +550,11 @@ const translations = {
     hanaTagMusic: '軽音楽',
     hanaTagShy: '人見知り',
     hanaTagLowEnergy: '低社交エネルギー',
+    coffeeEyebrow: 'SUPPORT · BUY ME A COFFEE',
+    coffeeTitle: 'コーヒーをおごる',
+    coffeeDesc: 'プロジェクトや記事が役に立ったら、コーヒーを一杯応援してもらえると嬉しいですにゃ！',
+    coffeeCopy: 'コピー',
+    coffeeCopied: 'コピー済み ✓',
 
     projectsTitle: 'プロジェクト',
     projectsDesc: 'オープンソースリポジトリ、個人サイト、サービス稼働状況。',

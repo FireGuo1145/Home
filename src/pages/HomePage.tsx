@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { ArrowUpRightIcon, BlogIcon, GithubIcon, MailIcon, XIcon } from '../components/Icons.tsx'
 import { openImageLightbox } from '../components/ImageLightbox.tsx'
@@ -6,6 +6,8 @@ import { SkillsCard } from '../components/SkillsCard.tsx'
 import { useI18n } from '../i18n/index.tsx'
 
 type ProfileTab = 'fireguo' | 'hana'
+
+const BEP20_ADDRESS = '0x8Ac848dcdA093192512BF453a6d2FB5D0eedE6cE'
 
 const bioParagraphs = [
   '本人身高 175，体重不详（减肥中）。',
@@ -19,6 +21,34 @@ const bioParagraphs = [
 export function HomePage() {
   const { t } = useI18n()
   const [activeTab, setActiveTab] = useState<ProfileTab>('fireguo')
+  const [copiedWallet, setCopiedWallet] = useState(false)
+  const copyTimerRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current)
+    }
+  }, [])
+
+  const handleCopyWallet = async () => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(BEP20_ADDRESS)
+      } else {
+        const input = document.createElement('input')
+        input.value = BEP20_ADDRESS
+        document.body.appendChild(input)
+        input.select()
+        document.execCommand('copy')
+        document.body.removeChild(input)
+      }
+      setCopiedWallet(true)
+      if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current)
+      copyTimerRef.current = window.setTimeout(() => setCopiedWallet(false), 1800)
+    } catch {
+      // ignore
+    }
+  }
 
   const localizedCards = [
     { icon: '🧠', label: 'MBTI', value: 'INTP', sub: t('cardMbtiSub') },
@@ -240,6 +270,37 @@ export function HomePage() {
           </section>
         </div>
       )}
+
+      {/* 请我喝杯咖啡 */}
+      <section className="card card-interactive coffee-card reveal stagger-4">
+        <div className="coffee-head">
+          <div>
+            <p className="eyebrow" style={{ marginBottom: 6 }}>
+              {t('coffeeEyebrow')}
+            </p>
+            <h2 className="card-title" style={{ marginBottom: 6 }}>
+              ☕ {t('coffeeTitle')}
+            </h2>
+            <p className="card-text">{t('coffeeDesc')}</p>
+          </div>
+        </div>
+
+        <div className="coffee-wallet-row">
+          <div className="coffee-wallet-info">
+            <span className="coffee-network-badge">BEP20</span>
+            <code className="coffee-address" title={BEP20_ADDRESS}>
+              {BEP20_ADDRESS}
+            </code>
+          </div>
+          <button
+            type="button"
+            className={`btn ${copiedWallet ? 'btn-secondary coffee-copy-btn copied' : 'btn-primary coffee-copy-btn'}`}
+            onClick={() => void handleCopyWallet()}
+          >
+            {copiedWallet ? t('coffeeCopied') : t('coffeeCopy')}
+          </button>
+        </div>
+      </section>
     </>
   )
 }
