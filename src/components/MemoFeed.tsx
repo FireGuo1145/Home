@@ -1,12 +1,22 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent as ReactMouseEvent,
+} from 'react'
 import { marked } from 'marked'
 import { ArrowUpRightIcon } from './Icons.tsx'
 import { openImageLightbox } from './ImageLightbox.tsx'
+import { TwikooComments } from './TwikooComments.tsx'
 import { useI18n } from '../i18n/index.tsx'
 
 const MEMO_ORIGIN = 'https://memo.fireguo.com'
 const MEMO_API_BASE = import.meta.env.DEV ? '/__memo-api' : MEMO_ORIGIN
 const PAGE_SIZE = 10
+const MEMO_CLAMP_HEIGHT = 220
 
 interface MemoAttachment {
   name: string
@@ -31,6 +41,10 @@ interface MemoItem {
 interface MemosListResponse {
   memos?: MemoItem[]
   nextPageToken?: string
+}
+
+function getMemoId(name: string): string {
+  return name.replace(/^memos\//, '')
 }
 
 function getAttachmentUrl(att: MemoAttachment): string {
@@ -108,6 +122,312 @@ function renderMemoMarkdown(content: string): string {
   return html.replace(/<a\s+href=/g, '<a target="_blank" rel="noreferrer" href=')
 }
 
+interface RenderedMemo {
+  item: MemoItem
+  html: string
+}
+
+function MemoCard({
+  entry,
+  index,
+  lang,
+  onOpenDetail,
+}: {
+  entry: RenderedMemo
+  index: number
+  lang: string
+  onOpenDetail: (entry: RenderedMemo) => void
+}) {
+  const { t } = useI18n()
+  const { item, html } = entry
+  const contentRef = useRef<HTMLDivElement | null>(null)
+  const [overflows, setOverflows] = useState(false)
+
+  useLayoutEffect(() => {
+    const el = contentRef.current
+    if (!el) return
+    const check = () => {
+      setOverflows(el.scrollHeight > MEMO_CLAMP_HEIGHT + 8)
+    }
+    check()
+    if (typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(check)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [html])
+
+  const timeInfo = formatMemoTime(item.displayTime || item.createTime, lang)
+  const images = (item.attachments ?? []).filter((a) => a.type?.startsWith('image/'))
+  const files = (item.attachments ?? []).filter((a) => !a.type?.startsWith('image/'))
+  const permalink = `${MEMO_ORIGIN}/${item.name}`
+
+  const handleCardClick = (e: ReactMouseEvent<HTMLElement>) => {
+    const target = e.target as HTMLElement | null
+    if (target?.closest('a, img')) return
+    const selection = window.getSelection?.()?.toString()
+    if (selection) return
+    onOpenDetail(entry)
+  }
+
+  return (
+    <article
+      className={`card card-interactive memo-card memo-card-clickable reveal stagger-${Math.min((index % 4) + 1, 4)}`}
+      onClick={handleCardClick}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          onOpenDetail(entry)
+        }
+      }}
+    >
+      <div className="memo-card-header">
+        <div className="memo-card-meta">
+          <time
+            className="memo-time"
+            dateTime={item.displayTime || item.createTime}
+            title={timeInfo.full}
+          >
+            {timeInfo.label}
+          </time>
+          {item.pinned && <span className="memo-pin-badge">{t('pinned')}</span>}
+        </div>
+        <a
+          href={permalink}
+          target="_blank"
+          rel="noreferrer"
+          className="memo-permalink"
+          aria-label={t('originSite')}
+          title={t('originSite')}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <ArrowUpRightIcon size={15} />
+        </a>
+      </div>
+
+      <div className={`memo-content-wrap${overflows ? ' is-clamped' : ''}`}>
+        <div
+          ref={contentRef}
+          className="memo-content markdown-body"
+          dangerouslySetInnerHTML={{ __html: html }}
+        />
+      </div>
+
+      {overflows && (
+        <div className="memo-expand-row">
+          <span className="memo-expand-hint">{t('memoExpand')}</span>
+        </div>
+      )}
+
+      {images.length > 0 && (
+        <div className={`memo-images count-${Math.min(images.length, 3)}`}>
+          {images.map((img, iIdx) => {
+            const src = getAttachmentUrl(img)
+            const alt = img.filename || 'memo image'
+            return (
+              <img
+                key={img.name || src}
+                src={src}
+                alt={alt}
+                loading="lazy"
+                className="memo-image"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  const clicked = e.currentTarget
+                  void openImageLightbox(
+                    images.map((att, idx2) => ({
+                      src: getAttachmentUrl(att),
+                      alt: att.filename || 'memo image',
+                      element: idx2 === iIdx ? clicked : undefined,
+                    })),
+                    iIdx,
+                  )
+                }}
+              />
+            )
+          })}
+        </div>
+      )}
+
+      {files.length > 0 && (
+        <div className="memo-files">
+          {files.map((file) => (
+            <a
+              key={file.name}
+              href={getAttachmentUrl(file)}
+              target="_blank"
+              rel="noreferrer"
+              className="tag"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {file.filename || file.name}
+            </a>
+          ))}
+        </div>
+      )}
+
+      {item.tags && item.tags.length > 0 && (
+        <div className="memo-tags">
+          {item.tags.map((tag) => (
+            <span key={tag} className="tag">
+              #{tag}
+            </span>
+          ))}
+        </div>
+      )}
+    </article>
+  )
+}
+
+function MemoDetailModal({
+  entry,
+  lang,
+  onClose,
+}: {
+  entry: RenderedMemo
+  lang: string
+  onClose: () => void
+}) {
+  const { t } = useI18n()
+  const { item, html } = entry
+  const memoId = getMemoId(item.name)
+  const timeInfo = formatMemoTime(item.displayTime || item.createTime, lang)
+  const images = (item.attachments ?? []).filter((a) => a.type?.startsWith('image/'))
+  const files = (item.attachments ?? []).filter((a) => !a.type?.startsWith('image/'))
+  const permalink = `${MEMO_ORIGIN}/${item.name}`
+
+  useEffect(() => {
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.body.style.overflow = prevOverflow
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [onClose])
+
+  return (
+    <div
+      className="memo-modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-label={t('memoDetailTitle')}
+      onClick={onClose}
+    >
+      <div className="memo-modal" onClick={(e) => e.stopPropagation()}>
+        <div className="memo-modal-header">
+          <div className="memo-card-meta">
+            <time
+              className="memo-time"
+              dateTime={item.displayTime || item.createTime}
+              title={timeInfo.full}
+            >
+              {timeInfo.full}
+            </time>
+            {item.pinned && <span className="memo-pin-badge">{t('pinned')}</span>}
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <a
+              href={permalink}
+              target="_blank"
+              rel="noreferrer"
+              className="memo-permalink"
+              aria-label={t('originSite')}
+              title={t('originSite')}
+            >
+              <ArrowUpRightIcon size={15} />
+            </a>
+            <button
+              type="button"
+              className="memo-modal-close"
+              aria-label={t('memoClose')}
+              onClick={onClose}
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+
+        <div className="memo-modal-body">
+          <div
+            className="memo-content markdown-body"
+            dangerouslySetInnerHTML={{ __html: html }}
+          />
+
+          {images.length > 0 && (
+            <div className={`memo-images count-${Math.min(images.length, 3)}`}>
+              {images.map((img, iIdx) => {
+                const src = getAttachmentUrl(img)
+                const alt = img.filename || 'memo image'
+                return (
+                  <img
+                    key={img.name || src}
+                    src={src}
+                    alt={alt}
+                    loading="lazy"
+                    className="memo-image"
+                    onClick={(e) => {
+                      const clicked = e.currentTarget
+                      void openImageLightbox(
+                        images.map((att, idx2) => ({
+                          src: getAttachmentUrl(att),
+                          alt: att.filename || 'memo image',
+                          element: idx2 === iIdx ? clicked : undefined,
+                        })),
+                        iIdx,
+                      )
+                    }}
+                  />
+                )
+              })}
+            </div>
+          )}
+
+          {files.length > 0 && (
+            <div className="memo-files">
+              {files.map((file) => (
+                <a
+                  key={file.name}
+                  href={getAttachmentUrl(file)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="tag"
+                >
+                  {file.filename || file.name}
+                </a>
+              ))}
+            </div>
+          )}
+
+          {item.tags && item.tags.length > 0 && (
+            <div className="memo-tags">
+              {item.tags.map((tag) => (
+                <span key={tag} className="tag">
+                  #{tag}
+                </span>
+              ))}
+            </div>
+          )}
+
+          <div className="memo-modal-divider" />
+
+          <div className="memo-modal-comments">
+            <p className="eyebrow" style={{ marginBottom: 12 }}>
+              COMMENTS
+            </p>
+            <TwikooComments path={`/memo/${memoId}`} immediate bare />
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export function MemoFeed() {
   const { lang, t } = useI18n()
   const [items, setItems] = useState<MemoItem[]>([])
@@ -116,6 +436,7 @@ export function MemoFeed() {
   const [loadingMore, setLoadingMore] = useState(false)
   const [error, setError] = useState(false)
   const [updatedAt, setUpdatedAt] = useState('')
+  const [activeMemo, setActiveMemo] = useState<RenderedMemo | null>(null)
   const sentinelRef = useRef<HTMLDivElement | null>(null)
   const inFlightRef = useRef(false)
 
@@ -248,102 +569,15 @@ export function MemoFeed() {
 
       {renderedItems.length > 0 && (
         <div className="memo-list">
-          {renderedItems.map(({ item, html }, idx) => {
-            const timeInfo = formatMemoTime(item.displayTime || item.createTime, lang)
-            const images = (item.attachments ?? []).filter((a) => a.type?.startsWith('image/'))
-            const files = (item.attachments ?? []).filter((a) => !a.type?.startsWith('image/'))
-            const permalink = `${MEMO_ORIGIN}/${item.name}`
-
-            return (
-              <article
-                key={item.name}
-                className={`card memo-card reveal stagger-${Math.min((idx % 4) + 1, 4)}`}
-              >
-                <div className="memo-card-header">
-                  <div className="memo-card-meta">
-                    <time
-                      className="memo-time"
-                      dateTime={item.displayTime || item.createTime}
-                      title={timeInfo.full}
-                    >
-                      {timeInfo.label}
-                    </time>
-                    {item.pinned && <span className="memo-pin-badge">{t('pinned')}</span>}
-                  </div>
-                  <a
-                    href={permalink}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="memo-permalink"
-                    aria-label={t('originSite')}
-                    title={t('originSite')}
-                  >
-                    <ArrowUpRightIcon size={15} />
-                  </a>
-                </div>
-
-                <div
-                  className="memo-content markdown-body"
-                  dangerouslySetInnerHTML={{ __html: html }}
-                />
-
-                {images.length > 0 && (
-                  <div className={`memo-images count-${Math.min(images.length, 3)}`}>
-                    {images.map((img, iIdx) => {
-                      const src = getAttachmentUrl(img)
-                      const alt = img.filename || 'memo image'
-                      return (
-                        <img
-                          key={img.name || src}
-                          src={src}
-                          alt={alt}
-                          loading="lazy"
-                          className="memo-image"
-                          onClick={(e) => {
-                            const clicked = e.currentTarget
-                            void openImageLightbox(
-                              images.map((att, idx2) => ({
-                                src: getAttachmentUrl(att),
-                                alt: att.filename || 'memo image',
-                                element: idx2 === iIdx ? clicked : undefined,
-                              })),
-                              iIdx,
-                            )
-                          }}
-                        />
-                      )
-                    })}
-                  </div>
-                )}
-
-                {files.length > 0 && (
-                  <div className="memo-files">
-                    {files.map((file) => (
-                      <a
-                        key={file.name}
-                        href={getAttachmentUrl(file)}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="tag"
-                      >
-                        {file.filename || file.name}
-                      </a>
-                    ))}
-                  </div>
-                )}
-
-                {item.tags && item.tags.length > 0 && (
-                  <div className="memo-tags">
-                    {item.tags.map((tag) => (
-                      <span key={tag} className="tag">
-                        #{tag}
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </article>
-            )
-          })}
+          {renderedItems.map((entry, idx) => (
+            <MemoCard
+              key={entry.item.name}
+              entry={entry}
+              index={idx}
+              lang={lang}
+              onOpenDetail={setActiveMemo}
+            />
+          ))}
         </div>
       )}
 
@@ -362,6 +596,14 @@ export function MemoFeed() {
           <span className="memo-end-text">{t('memoNoMore')}</span>
         )}
       </div>
+
+      {activeMemo && (
+        <MemoDetailModal
+          entry={activeMemo}
+          lang={lang}
+          onClose={() => setActiveMemo(null)}
+        />
+      )}
     </div>
   )
 }

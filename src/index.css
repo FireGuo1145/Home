@@ -3289,6 +3289,139 @@ section.title-transition-active,
   color: var(--text-muted);
 }
 
+.memo-content-wrap {
+  position: relative;
+}
+
+.memo-content-wrap.is-clamped {
+  max-height: 220px;
+  overflow: hidden;
+}
+
+.memo-content-wrap.is-clamped::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 56px;
+  background: linear-gradient(to bottom, transparent, var(--bg-elevated));
+  pointer-events: none;
+}
+
+.memo-card-clickable {
+  cursor: pointer;
+}
+
+.memo-expand-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  margin-top: -2px;
+}
+
+.memo-expand-hint {
+  font-size: 13px;
+  font-weight: 600;
+  color: #4b90b8;
+}
+
+[data-theme='dark'] .memo-expand-hint {
+  color: #60a5fa;
+}
+
+/* Memo Detail + Comments Modal */
+.memo-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 75;
+  background: rgba(9, 9, 11, 0.5);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 16px;
+  animation: siteEntryFade 180ms ease both;
+}
+
+.memo-modal {
+  width: 100%;
+  max-width: 660px;
+  max-height: min(84vh, 780px);
+  border-radius: 22px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-pop);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: popoverFadeUp 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.memo-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.memo-modal-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-size: 13px;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease,
+    border-color 140ms ease;
+}
+
+.memo-modal-close:hover {
+  background: var(--bg-elevated);
+  border-color: var(--border-hover);
+  color: var(--text);
+}
+
+.memo-modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 20px 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.memo-modal-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 4px 0;
+  flex-shrink: 0;
+}
+
+.memo-modal-comments {
+  display: flex;
+  flex-direction: column;
+}
+
+.twikoo-bare {
+  padding: 0;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+}
+
 /* Article Reading Preferences (Layout, Font Size, Code Display) */
 html[data-reading-layout='compact'] .page-container {
   max-width: 720px;

@@ -75,26 +75,36 @@ interface TwikooCommentsProps {
   title?: string
   /** 卡片小标题，默认 COMMENTS */
   eyebrow?: string
+  /** 弹窗内立即加载，不等待滚动进入视口 */
+  immediate?: boolean
+  /** 嵌入弹窗时去掉外层 card 容器 */
+  bare?: boolean
 }
 
-export function TwikooComments({ path, title, eyebrow }: TwikooCommentsProps = {}) {
+export function TwikooComments({
+  path,
+  title,
+  eyebrow,
+  immediate = false,
+  bare = false,
+}: TwikooCommentsProps = {}) {
   const location = useLocation()
   const { t } = useI18n()
   const commentPath = path ?? location.pathname
   const sectionRef = useRef<HTMLElement | null>(null)
   const containerRef = useRef<HTMLDivElement | null>(null)
-  const [shouldLoad, setShouldLoad] = useState(false)
+  const [shouldLoad, setShouldLoad] = useState(immediate)
   const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle')
   const envId =
     (import.meta.env.VITE_TWIKOO_ENV_ID as string | undefined)?.trim() || DEFAULT_TWIKOO_ENV_ID
 
   useEffect(() => {
-    setShouldLoad(false)
+    setShouldLoad(immediate)
     setStatus('idle')
-  }, [commentPath])
+  }, [commentPath, immediate])
 
   useEffect(() => {
-    if (shouldLoad || !sectionRef.current) return
+    if (shouldLoad || immediate || !sectionRef.current) return
     if (typeof IntersectionObserver === 'undefined') {
       setShouldLoad(true)
       return
@@ -142,13 +152,17 @@ export function TwikooComments({ path, title, eyebrow }: TwikooCommentsProps = {
   }, [shouldLoad, envId, commentPath])
 
   return (
-    <section ref={sectionRef} className="card reveal stagger-3">
-      <p className="eyebrow" style={{ marginBottom: 4 }}>
-        {eyebrow ?? 'COMMENTS'}
-      </p>
-      <h2 className="card-title" style={{ marginBottom: 16 }}>
-        {title ?? t('commentsTitle')}
-      </h2>
+    <section ref={sectionRef} className={bare ? 'twikoo-bare' : 'card reveal stagger-3'}>
+      {!bare && (
+        <>
+          <p className="eyebrow" style={{ marginBottom: 4 }}>
+            {eyebrow ?? 'COMMENTS'}
+          </p>
+          <h2 className="card-title" style={{ marginBottom: 16 }}>
+            {title ?? t('commentsTitle')}
+          </h2>
+        </>
+      )}
 
       {status === 'idle' && (
         <div className="heatmap-skeleton" style={{ marginTop: 0 }}>
@@ -167,7 +181,6 @@ export function TwikooComments({ path, title, eyebrow }: TwikooCommentsProps = {
       )}
       <div
         ref={containerRef}
-        id="tcomment"
         className="twikoo-wrap"
         style={{ display: status === 'ready' ? 'block' : 'none' }}
       />
