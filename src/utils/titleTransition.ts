@@ -29,6 +29,18 @@ interface PendingSharedTransition {
 }
 
 let pendingTransition: PendingSharedTransition | null = null
+let lastListScrollY: number | null = null
+let returnTransitionGuardUntil = 0
+
+export function hasPendingReturnTransition(): boolean {
+  if (typeof window === 'undefined') return false
+  if (Date.now() < returnTransitionGuardUntil) return true
+  return Boolean(
+    pendingTransition &&
+      pendingTransition.direction === 'to-list' &&
+      Date.now() - pendingTransition.capturedAt <= 2000,
+  )
+}
 
 function isReducedMotion(): boolean {
   return (
@@ -91,6 +103,7 @@ export function captureTitleTransition(
   coverEl?: HTMLImageElement | null,
 ) {
   if (typeof window === 'undefined' || isReducedMotion()) return
+  lastListScrollY = window.scrollY
   const title = captureTitleBox(titleEl)
   const cover = captureCoverBox(coverEl ?? null)
   if (!title && !cover) return
@@ -367,7 +380,13 @@ export function playReturnTransition(
   const sectionEl = targetItem.closest('section, .articles-feed')
   sectionEl?.classList.add('title-transition-active')
 
-  // Scroll item into view if it's currently offscreen before measuring
+  // Guard MainLayout's scrollTo(0, 0) effect so it doesn't yank the page back to top mid-flight
+  returnTransitionGuardUntil = Date.now() + 300
+
+  // Restore previous list scroll position if available, then ensure target item is visible
+  if (lastListScrollY !== null) {
+    window.scrollTo({ top: lastListScrollY, left: 0, behavior: 'instant' })
+  }
   const itemRect = targetItem.getBoundingClientRect()
   if (itemRect.top < 80 || itemRect.bottom > window.innerHeight - 80) {
     targetItem.scrollIntoView({ block: 'center', behavior: 'instant' })

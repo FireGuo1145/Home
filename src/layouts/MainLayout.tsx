@@ -26,6 +26,7 @@ import { CursorEffects } from '../components/CursorEffects.tsx'
 import { EntrySplash } from '../components/EntrySplash.tsx'
 import { getPostBySlug } from '../data/posts.ts'
 import { getCollectionBySlug } from '../data/collections.ts'
+import { hasPendingReturnTransition } from '../utils/titleTransition.ts'
 import { LANG_LABELS, useI18n, type TranslationKey } from '../i18n/index.tsx'
 
 const SITE_NAME = 'FireGuoの小窝'
@@ -129,6 +130,7 @@ export function MainLayout() {
   }, [location.pathname])
 
   useEffect(() => {
+    if (hasPendingReturnTransition()) return
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
   }, [pageKey])
 
