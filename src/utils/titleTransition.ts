@@ -347,10 +347,20 @@ export function playDetailTransition(
 
   // Ensure page is scrolled to top and container has settled to final width before measuring
   window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+  const pageContainer = targetTitleEl?.closest('.page-container') ?? null
   const articleEl = targetTitleEl?.closest('article') ?? null
   articleEl?.classList.add('title-transition-active')
+  pageContainer?.classList.add('shared-stage-detail')
 
-  return animateSharedPair(pendingTransition, targetTitleEl, targetCoverEl, 480)
+  const stop = animateSharedPair(pendingTransition, targetTitleEl, targetCoverEl, 480)
+  if (!stop) {
+    pageContainer?.classList.remove('shared-stage-detail')
+    return
+  }
+  return () => {
+    stop()
+    pageContainer?.classList.remove('shared-stage-detail')
+  }
 }
 
 /** 在文章列表/合集/标签页播放「详情 -> 列表」反向飞移 */
@@ -377,8 +387,10 @@ export function playReturnTransition(
   if (!targetItem) return
 
   // Disable revealUp vertical offset on the list container so target coordinates are exact
+  const pageContainer = targetItem.closest('.page-container') ?? null
   const sectionEl = targetItem.closest('section, .articles-feed')
   sectionEl?.classList.add('title-transition-active')
+  pageContainer?.classList.add('shared-stage-list')
 
   // Guard MainLayout's scrollTo(0, 0) effect so it doesn't yank the page back to top mid-flight
   returnTransitionGuardUntil = Date.now() + 300
@@ -395,5 +407,13 @@ export function playReturnTransition(
   const targetTitleEl = targetItem.querySelector<HTMLElement>(titleSelector)
   const targetCoverEl = targetItem.querySelector<HTMLImageElement>(coverSelector)
 
-  return animateSharedPair(pendingTransition, targetTitleEl, targetCoverEl, 440)
+  const stop = animateSharedPair(pendingTransition, targetTitleEl, targetCoverEl, 440)
+  if (!stop) {
+    pageContainer?.classList.remove('shared-stage-list')
+    return
+  }
+  return () => {
+    stop()
+    pageContainer?.classList.remove('shared-stage-list')
+  }
 }

@@ -843,7 +843,60 @@ html.theme-transition-shrink::view-transition-new(root) {
 article.title-transition-active,
 section.title-transition-active,
 .articles-feed.title-transition-active {
-  animation: pageEnter 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: none;
+}
+
+/* 共享元素过渡期间：先让标题和封面在干净舞台上飞移，其余页面元素随后柔和淡入 */
+.page-container.shared-stage-detail {
+  animation: none;
+}
+
+.page-container.shared-stage-detail > article {
+  animation: sharedFadeIn 340ms ease-out 130ms backwards;
+}
+
+.page-container.shared-stage-detail .post-back-btn,
+.page-container.shared-stage-detail .post-meta-row,
+.page-container.shared-stage-detail .post-header .tag-list,
+.page-container.shared-stage-detail .collection-mobile-banner,
+.page-container.shared-stage-detail .markdown-body {
+  animation: sharedFadeIn 360ms ease-out 200ms backwards;
+}
+
+.page-container.shared-stage-detail #post-comments,
+.page-container.shared-stage-detail .post-nav-grid {
+  animation: sharedFadeIn 360ms ease-out 250ms backwards;
+}
+
+.page-container.shared-stage-list {
+  animation: none;
+}
+
+.page-container.shared-stage-list > * {
+  animation: sharedFadeIn 320ms ease-out 150ms backwards;
+}
+
+@keyframes sharedFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-container.shared-stage-detail > article,
+  .page-container.shared-stage-detail .post-back-btn,
+  .page-container.shared-stage-detail .post-meta-row,
+  .page-container.shared-stage-detail .post-header .tag-list,
+  .page-container.shared-stage-detail .collection-mobile-banner,
+  .page-container.shared-stage-detail .markdown-body,
+  .page-container.shared-stage-detail #post-comments,
+  .page-container.shared-stage-detail .post-nav-grid,
+  .page-container.shared-stage-list > * {
+    animation: none;
+  }
 }
 
 .page-slide-next {
@@ -1946,17 +1999,26 @@ section.title-transition-active,
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
   margin-top: 18px;
   padding-top: 16px;
   border-top: 1px solid var(--border);
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
 }
 
 .pagination-pages {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.pagination-pages::-webkit-scrollbar {
+  display: none;
 }
 
 .pagination-btn,
@@ -1969,6 +2031,8 @@ section.title-transition-active,
   color: var(--text-secondary);
   font-size: 13px;
   font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
   transition: all 150ms ease;
 }
 
@@ -1976,6 +2040,29 @@ section.title-transition-active,
   min-width: 32px;
   padding: 0 8px;
   font-family: var(--font-mono);
+}
+
+@media (max-width: 640px) {
+  .pagination-bar {
+    gap: 6px;
+  }
+
+  .pagination-pages {
+    gap: 4px;
+  }
+
+  .pagination-btn {
+    height: 30px;
+    padding: 0 9px;
+    font-size: 12px;
+  }
+
+  .pagination-num {
+    height: 30px;
+    min-width: 28px;
+    padding: 0 6px;
+    font-size: 12px;
+  }
 }
 
 .pagination-btn:hover:not(:disabled),
