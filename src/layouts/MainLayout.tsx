@@ -100,6 +100,7 @@ export function MainLayout() {
   const [theme, setTheme] = useState<ThemeMode>('light')
   const [themeReady, setThemeReady] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
+  const searchTriggerRef = useRef<HTMLButtonElement | null>(null)
 
   useEffect(() => {
     const initial = getInitialTheme()
@@ -495,6 +496,7 @@ export function MainLayout() {
         </div>
 
         <button
+          ref={searchTriggerRef}
           type="button"
           className="top-search-trigger"
           onClick={() => setSearchOpen(true)}
@@ -609,7 +611,11 @@ export function MainLayout() {
           ))}
         </nav>
       </div>
-      <SearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
+      <SearchModal
+        open={searchOpen}
+        onClose={() => setSearchOpen(false)}
+        triggerRef={searchTriggerRef}
+      />
       <EntrySplash />
       <ContextMenu
         theme={theme}

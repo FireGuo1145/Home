@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { useNavigate } from 'react-router'
 import { ArrowUpRightIcon, BlogIcon, GitBranchIcon, GithubIcon, SearchIcon } from './Icons.tsx'
 import { fetchFeaturedRepos, fetchUserOtherRepos } from '../data/repos.ts'
@@ -398,11 +398,16 @@ function PagefindExcerpt({ html }: { html: string }) {
 interface SearchModalProps {
   open: boolean
   onClose: () => void
+  triggerRef?: RefObject<HTMLButtonElement | null>
 }
 
-export function SearchModal({ open, onClose }: SearchModalProps) {
+const SEARCH_EASING = 'cubic-bezier(0.76, 0, 0.24, 1)'
+
+export function SearchModal({ open, onClose, triggerRef }: SearchModalProps) {
   const navigate = useNavigate()
   const { t } = useI18n()
+  const [mounted, setMounted] = useState(open)
+  const [closing, setClosing] = useState(false)
   const [query, setQuery] = useState('')
   const [items, setItems] = useState<SearchItem[]>(cachedItems ?? [])
   const [loading, setLoading] = useState(false)
@@ -413,6 +418,159 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
     items: SearchItem[]
   } | null>(null)
   const inputRef = useRef<HTMLInputElement | null>(null)
+  const backdropRef = useRef<HTMLDivElement | null>(null)
+  const modalRef = useRef<HTMLDivElement | null>(null)
+  const activeAnimRef = useRef<Animation | null>(null)
+
+  useEffect(() => {
+    if (open) {
+      setMounted(true)
+      setClosing(false)
+    } else if (mounted) {
+      setClosing(true)
+    }
+  }, [open, mounted])
+
+  // 打开：第 1 拍保持单行搜索条飞到中央 -> 第 2 拍向下展开结果面板
+  // 关闭：第 1 拍向上收拢成单行搜索条 -> 第 2 拍飞回顶栏原位
+  useLayoutEffect(() => {
+    const modal = modalRef.current
+    const backdrop = backdropRef.current
+    const trigger = triggerRef?.current ?? null
+    if (!mounted || !modal) return
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+    const getMetrics = () => {
+      const toRect = modal.getBoundingClientRect()
+      const headerEl = modal.querySelector<HTMLElement>('.search-modal-header')
+      const headerH = headerEl ? Math.ceil(headerEl.getBoundingClientRect().height) : 54
+      const collapsedBottom = Math.max(0, Math.round(toRect.height - headerH))
+      const barClipPill = `inset(0px 0px ${collapsedBottom}px 0px round 9999px)`
+      const barClipCard = `inset(0px 0px ${collapsedBottom}px 0px round 24px)`
+      const openClip = 'inset(0px 0px 0px 0px round 24px)'
+
+      let fromTransform = 'translate3d(0, -28px, 0) scale(0.92)'
+      if (trigger) {
+        const fromRect = trigger.getBoundingClientRect()
+        if (fromRect.width > 0 && toRect.width > 0) {
+          const dx = fromRect.left - toRect.left
+          const dy = fromRect.top - toRect.top
+          const sx = Math.max(0.35, fromRect.width / toRect.width)
+          const sy = Math.max(0.65, fromRect.height / Math.max(1, headerH))
+          fromTransform = `translate3d(${dx}px, ${dy}px, 0) scale(${sx}, ${sy})`
+        }
+      }
+
+      return { fromTransform, barClipPill, barClipCard, openClip }
+    }
+
+    activeAnimRef.current?.cancel()
+    activeAnimRef.current = null
+
+    if (!closing) {
+      trigger?.classList.add('is-morphing')
+      if (reducedMotion) return
+
+      const { fromTransform, barClipPill, barClipCard, openClip } = getMetrics()
+      backdrop?.animate([{ opacity: 0 }, { opacity: 1 }], {
+        duration: 320,
+        easing: 'ease-out',
+        fill: 'forwards',
+      })
+      const anim = modal.animate(
+        [
+          {
+            offset: 0,
+            transform: fromTransform,
+            clipPath: barClipPill,
+            opacity: 0.9,
+            easing: SEARCH_EASING,
+          },
+          {
+            offset: 0.54,
+            transform: 'translate3d(0, 0, 0) scale(1, 1)',
+            clipPath: barClipCard,
+            opacity: 1,
+            easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+          },
+          {
+            offset: 1,
+            transform: 'translate3d(0, 0, 0) scale(1, 1)',
+            clipPath: openClip,
+            opacity: 1,
+          },
+        ],
+        {
+          duration: 580,
+          fill: 'forwards',
+        },
+      )
+      activeAnimRef.current = anim
+      return () => {
+        anim.cancel()
+      }
+    }
+
+    // Closing: 先向上收拢成单行，再飞回顶栏
+    if (reducedMotion) {
+      trigger?.classList.remove('is-morphing')
+      setMounted(false)
+      setClosing(false)
+      return
+    }
+
+    const { fromTransform, barClipPill, barClipCard, openClip } = getMetrics()
+    backdrop?.animate([{ opacity: 1 }, { opacity: 0 }], {
+      duration: 380,
+      easing: 'ease-in',
+      fill: 'forwards',
+    })
+    const anim = modal.animate(
+      [
+        {
+          offset: 0,
+          transform: 'translate3d(0, 0, 0) scale(1, 1)',
+          clipPath: openClip,
+          opacity: 1,
+          easing: 'cubic-bezier(0.4, 0, 0.2, 1)',
+        },
+        {
+          offset: 0.42,
+          transform: 'translate3d(0, 0, 0) scale(1, 1)',
+          clipPath: barClipCard,
+          opacity: 1,
+          easing: SEARCH_EASING,
+        },
+        {
+          offset: 1,
+          transform: fromTransform,
+          clipPath: barClipPill,
+          opacity: 0.65,
+        },
+      ],
+      {
+        duration: 440,
+        fill: 'forwards',
+      },
+    )
+    activeAnimRef.current = anim
+    anim.onfinish = () => {
+      trigger?.classList.remove('is-morphing')
+      setMounted(false)
+      setClosing(false)
+    }
+    return () => {
+      anim.cancel()
+    }
+  }, [mounted, closing, triggerRef])
+
+  useEffect(() => {
+    const trigger = triggerRef?.current
+    return () => {
+      trigger?.classList.remove('is-morphing')
+    }
+  }, [triggerRef])
 
   const blogSourceItems = useMemo(
     () => items.filter((i) => i.source === 'blog'),
@@ -581,17 +739,22 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [open, onClose, flatResults, activeIdx, navigate])
 
-  if (!open) return null
+  if (!mounted) return null
 
   return (
     <div
-      className="search-modal-backdrop"
+      ref={backdropRef}
+      className={`search-modal-backdrop${closing ? ' is-closing' : ''}`}
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label="聚合搜索"
     >
-      <div className="search-modal" onClick={(e) => e.stopPropagation()}>
+      <div
+        ref={modalRef}
+        className={`search-modal${closing ? ' is-closing' : ''}`}
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="search-modal-header">
           <span className="search-modal-icon" aria-hidden="true">
             <SearchIcon size={18} />
