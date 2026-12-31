@@ -7,7 +7,7 @@ import {
   type ReactNode,
 } from 'react'
 import { flushSync } from 'react-dom'
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { NavLink, useLocation, useNavigate, useOutlet } from 'react-router'
 import {
   BlogIcon,
   GithubIcon,
@@ -26,7 +26,10 @@ import { CursorEffects } from '../components/CursorEffects.tsx'
 import { EntrySplash } from '../components/EntrySplash.tsx'
 import { getPostBySlug } from '../data/posts.ts'
 import { getCollectionBySlug } from '../data/collections.ts'
-import { hasPendingReturnTransition } from '../utils/titleTransition.ts'
+import {
+  hasPendingReturnTransition,
+  hasPendingSharedTransition,
+} from '../utils/titleTransition.ts'
 import { LANG_LABELS, useI18n, type TranslationKey } from '../i18n/index.tsx'
 
 const SITE_NAME = 'FireGuoの小窝'
@@ -92,6 +95,7 @@ function getInitialTheme(): ThemeMode {
 export function MainLayout() {
   const location = useLocation()
   const navigate = useNavigate()
+  const currentOutlet = useOutlet()
   const { lang, cycleLang, t } = useI18n()
   const [theme, setTheme] = useState<ThemeMode>('light')
   const [themeReady, setThemeReady] = useState(false)
@@ -125,14 +129,63 @@ export function MainLayout() {
     return p
   })()
 
+  const [displayedPage, setDisplayedPage] = useState<{
+    key: string
+    element: ReactNode
+  }>(() => ({ key: pageKey, element: currentOutlet }))
+  const [isPageExiting, setIsPageExiting] = useState(false)
+  const exitTimerRef = useRef<number | null>(null)
+  const latestOutletRef = useRef<ReactNode>(currentOutlet)
+  latestOutletRef.current = currentOutlet
+
+  useEffect(() => {
+    if (exitTimerRef.current) {
+      window.clearTimeout(exitTimerRef.current)
+      exitTimerRef.current = null
+    }
+
+    // 同组页面或同页参数更新：直接刷新内容，不做整页退场
+    if (pageKey === displayedPage.key) {
+      setIsPageExiting(false)
+      setDisplayedPage({ key: pageKey, element: currentOutlet })
+      return
+    }
+
+    const reducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+    // 共享元素过渡（文章标题/封面飞移）或减少动效时直接切换
+    const isLeavingArticle = displayedPage.key.startsWith('/archives/')
+    if (reducedMotion || hasPendingSharedTransition() || isLeavingArticle) {
+      setIsPageExiting(false)
+      setDisplayedPage({ key: pageKey, element: currentOutlet })
+      if (!hasPendingReturnTransition()) {
+        window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+      }
+      return
+    }
+
+    // 普通页面切换：先播放当前页控件的柔和退场动画，再切到新页面入场
+    setIsPageExiting(true)
+    exitTimerRef.current = window.setTimeout(() => {
+      exitTimerRef.current = null
+      setDisplayedPage({ key: pageKey, element: latestOutletRef.current })
+      setIsPageExiting(false)
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+    }, 280)
+
+    return () => {
+      if (exitTimerRef.current) {
+        window.clearTimeout(exitTimerRef.current)
+        exitTimerRef.current = null
+      }
+    }
+  }, [pageKey, currentOutlet, displayedPage.key])
+
   useEffect(() => {
     document.title = getDocumentTitle(location.pathname)
   }, [location.pathname])
-
-  useEffect(() => {
-    if (hasPendingReturnTransition()) return
-    window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
-  }, [pageKey])
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -480,8 +533,11 @@ export function MainLayout() {
 
       {/* 主内容区 */}
       <main className="main-content">
-        <div key={pageKey} className="page-container">
-          <Outlet />
+        <div
+          key={displayedPage.key}
+          className={`page-container${isPageExiting ? ' is-exiting' : ''}`}
+        >
+          {displayedPage.element}
         </div>
 
         <footer className="site-footer">

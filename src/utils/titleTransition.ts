@@ -42,6 +42,12 @@ export function hasPendingReturnTransition(): boolean {
   )
 }
 
+export function hasPendingSharedTransition(): boolean {
+  if (typeof window === 'undefined') return false
+  if (Date.now() < returnTransitionGuardUntil) return true
+  return Boolean(pendingTransition && Date.now() - pendingTransition.capturedAt <= 2000)
+}
+
 function isReducedMotion(): boolean {
   return (
     typeof window !== 'undefined' &&
@@ -352,7 +358,7 @@ export function playDetailTransition(
   articleEl?.classList.add('title-transition-active')
   pageContainer?.classList.add('shared-stage-detail')
 
-  const stop = animateSharedPair(pendingTransition, targetTitleEl, targetCoverEl, 480)
+  const stop = animateSharedPair(pendingTransition, targetTitleEl, targetCoverEl, 560)
   if (!stop) {
     pageContainer?.classList.remove('shared-stage-detail')
     return
@@ -407,7 +413,7 @@ export function playReturnTransition(
   const targetTitleEl = targetItem.querySelector<HTMLElement>(titleSelector)
   const targetCoverEl = targetItem.querySelector<HTMLImageElement>(coverSelector)
 
-  const stop = animateSharedPair(pendingTransition, targetTitleEl, targetCoverEl, 440)
+  const stop = animateSharedPair(pendingTransition, targetTitleEl, targetCoverEl, 520)
   if (!stop) {
     pageContainer?.classList.remove('shared-stage-list')
     return
