@@ -1,11 +1,18 @@
+import { useLayoutEffect, useRef } from 'react'
 import { Link } from 'react-router'
 import { ArrowUpRightIcon } from './Icons.tsx'
 import { allPosts } from '../data/posts.ts'
 import { useI18n } from '../i18n/index.tsx'
+import { captureTitleTransition, playReturnTransition } from '../utils/titleTransition.ts'
 
 export function FeaturedPosts() {
   const { t } = useI18n()
   const posts = allPosts.slice(0, 10)
+  const listRef = useRef<HTMLDivElement | null>(null)
+
+  useLayoutEffect(() => {
+    return playReturnTransition(listRef.current, '.featured-post-title', '.post-list-thumb')
+  }, [])
 
   return (
     <section className="card reveal stagger-4">
@@ -39,9 +46,21 @@ export function FeaturedPosts() {
       {posts.length === 0 ? (
         <div className="heatmap-skeleton">暂无文章，在 posts/ 目录添加 .md 文件即可显示。</div>
       ) : (
-        <div className="featured-post-list">
+        <div ref={listRef} className="featured-post-list">
           {posts.map((post, idx) => (
-            <Link key={post.slug} to={post.permalink} className="featured-post-item">
+            <Link
+              key={post.slug}
+              to={post.permalink}
+              data-post-slug={post.slug}
+              className="featured-post-item"
+              onClick={(e) =>
+                captureTitleTransition(
+                  post.slug,
+                  e.currentTarget.querySelector<HTMLElement>('.featured-post-title'),
+                  e.currentTarget.querySelector<HTMLImageElement>('.post-list-thumb'),
+                )
+              }
+            >
               {post.cover ? (
                 <img
                   src={post.cover}

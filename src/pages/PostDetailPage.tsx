@@ -1,10 +1,14 @@
-import { useEffect, useRef, useState, type MouseEvent } from 'react'
-import { Link, useLocation, useParams } from 'react-router'
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { allPosts, getPostBySlug } from '../data/posts.ts'
 import { getCollectionContextForPost } from '../data/collections.ts'
 import { openImageLightbox, type LightboxSlide } from '../components/ImageLightbox.tsx'
 import { TwikooComments } from '../components/TwikooComments.tsx'
 import { CollectionArticleBanner, CollectionDrawer } from '../components/CollectionDrawer.tsx'
+import {
+  captureReturnTransition,
+  playDetailTransition,
+} from '../utils/titleTransition.ts'
 import {
   ArticleFloatingActions,
   DEFAULT_READING_SETTINGS,
@@ -18,9 +22,20 @@ import { useI18n } from '../i18n/index.tsx'
 export function PostDetailPage() {
   const { slug = '' } = useParams()
   const location = useLocation()
+  const navigate = useNavigate()
   const { t } = useI18n()
+
+  const handleGoBack = () => {
+    if (window.history.length > 1 && window.history.state?.idx > 0) {
+      void navigate(-1)
+    } else {
+      void navigate('/archives')
+    }
+  }
   const post = getPostBySlug(slug)
   const articleRef = useRef<HTMLElement | null>(null)
+  const titleRef = useRef<HTMLHeadingElement | null>(null)
+  const coverRef = useRef<HTMLImageElement | null>(null)
   const commentsRef = useRef<HTMLDivElement | null>(null)
   const [readingSettings, setReadingSettings] = useState<ReadingSettings>(DEFAULT_READING_SETTINGS)
   const [headings, setHeadings] = useState<TocHeading[]>([])
@@ -31,19 +46,40 @@ export function PostDetailPage() {
     setCollectionOpen(false)
   }, [slug])
 
-  useEffect(() => {
-    setReadingSettings(loadReadingSettings())
-  }, [])
-
-  useEffect(() => {
+  // Apply reading layout synchronously before measuring title/cover coordinates to prevent horizontal offset
+  useLayoutEffect(() => {
+    const loaded = loadReadingSettings()
+    setReadingSettings(loaded)
     const root = document.documentElement
-    root.dataset.readingLayout = readingSettings.layout
+    root.dataset.readingLayout = loaded.layout
+
+    const titleEl = titleRef.current
+    const coverEl = coverRef.current
+    const mountedAt = Date.now()
+    const stopEnterAnim = post
+      ? playDetailTransition(post.slug, titleEl, coverEl)
+      : undefined
+
     return () => {
+      stopEnterAnim?.()
+      if (post && Date.now() - mountedAt > 80) {
+        captureReturnTransition(post.slug, titleEl, coverEl)
+      }
       delete root.dataset.readingLayout
     }
+  }, [post])
+
+  useEffect(() => {
+    document.documentElement.dataset.readingLayout = readingSettings.layout
   }, [readingSettings.layout])
 
   const handleChangeSettings = (next: ReadingSettings) => {
+    if (next.layout !== readingSettings.layout) {
+      document.documentElement.dataset.layoutTransition = 'true'
+      window.setTimeout(() => {
+        delete document.documentElement.dataset.layoutTransition
+      }, 280)
+    }
     setReadingSettings(next)
     saveReadingSettings(next)
   }
@@ -244,6 +280,11 @@ export function PostDetailPage() {
         data-pagefind-meta={`slug:${post.slug}`}
       >
         <div className="post-header">
+          <button type="button" className="post-back-btn" onClick={handleGoBack}>
+            <span aria-hidden="true">←</span>
+            <span>{t('backBtn')}</span>
+          </button>
+
           <div className="post-meta-row">
             {post.pinned && (
               <span className="tag" data-pagefind-ignore>
@@ -258,7 +299,7 @@ export function PostDetailPage() {
             ))}
           </div>
 
-          <h1 className="post-title" data-pagefind-meta="title">
+          <h1 ref={titleRef} className="post-title" data-pagefind-meta="title">
             {post.title}
           </h1>
 
@@ -282,10 +323,11 @@ export function PostDetailPage() {
 
         {post.cover && (
           <img
+            ref={coverRef}
             src={post.cover}
             alt={post.title}
             className="post-cover"
-            loading="lazy"
+            loading="eager"
             style={{ cursor: 'zoom-in' }}
             onClick={(e) => {
               const img = e.currentTarget

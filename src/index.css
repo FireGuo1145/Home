@@ -840,6 +840,48 @@ html.theme-transition-shrink::view-transition-new(root) {
   animation: revealUp 460ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
+article.title-transition-active,
+section.title-transition-active {
+  animation: pageEnter 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.page-slide-next {
+  animation: pageSlideNext 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.page-slide-prev {
+  animation: pageSlidePrev 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes pageSlideNext {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes pageSlidePrev {
+  from {
+    opacity: 0;
+    transform: translateX(-18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-slide-next,
+  .page-slide-prev {
+    animation: none;
+  }
+}
+
 .stagger-1 {
   animation-delay: 30ms;
 }
@@ -3116,7 +3158,7 @@ html[data-reading-layout='wide'] .page-container {
   max-width: 1180px;
 }
 
-.page-container {
+html[data-layout-transition='true'] .page-container {
   transition: max-width 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -3740,14 +3782,19 @@ article.code-word-wrap-on .markdown-body pre code {
 }
 
 .collection-panel-body {
+  flex: 1 1 auto;
+  min-height: 0;
   padding: 14px;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 
 .collection-section-card {
+  flex-shrink: 0;
   border-radius: 14px;
   border: 1px solid var(--border);
   background: var(--bg);
@@ -4130,6 +4177,33 @@ article.code-word-wrap-on .markdown-body pre code {
 
 .collection-back-link:hover {
   color: var(--text);
+}
+
+.post-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 14px;
+  padding: 5px 11px 5px 9px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  width: fit-content;
+  transition:
+    color 150ms ease,
+    border-color 150ms ease,
+    background-color 150ms ease,
+    transform 150ms ease;
+}
+
+.post-back-btn:hover {
+  color: var(--text);
+  border-color: var(--border-hover);
+  background: var(--bg-elevated);
+  transform: translateX(-2px);
 }
 
 .collection-hero-main {

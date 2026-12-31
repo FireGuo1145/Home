@@ -1,12 +1,19 @@
+import { useLayoutEffect, useRef } from 'react'
 import { Link, useParams } from 'react-router'
 import { getCollectionBySlug } from '../data/collections.ts'
 import { ArrowUpRightIcon } from '../components/Icons.tsx'
 import { useI18n } from '../i18n/index.tsx'
+import { captureTitleTransition, playReturnTransition } from '../utils/titleTransition.ts'
 
 export function CollectionDetailPage() {
   const { slug = '' } = useParams()
   const { t } = useI18n()
   const collection = getCollectionBySlug(slug)
+  const listWrapRef = useRef<HTMLDivElement | null>(null)
+
+  useLayoutEffect(() => {
+    return playReturnTransition(listWrapRef.current, '.collection-detail-title')
+  }, [slug])
 
   if (!collection) {
     return (
@@ -73,7 +80,7 @@ export function CollectionDetailPage() {
         </div>
       </section>
 
-      <div className="collection-detail-sections">
+      <div ref={listWrapRef} className="collection-detail-sections">
         {collection.sections.map((section, sIdx) => (
           <section
             key={section.index}
@@ -93,7 +100,14 @@ export function CollectionDetailPage() {
                 <Link
                   key={item.post.slug}
                   to={item.post.permalink}
+                  data-post-slug={item.post.slug}
                   className="collection-detail-item"
+                  onClick={(e) =>
+                    captureTitleTransition(
+                      item.post.slug,
+                      e.currentTarget.querySelector<HTMLElement>('.collection-detail-title'),
+                    )
+                  }
                 >
                   <span className="collection-detail-num">{item.number}</span>
                   <div className="collection-detail-body">

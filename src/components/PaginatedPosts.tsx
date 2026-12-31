@@ -1,22 +1,55 @@
-import { useMemo, useState } from 'react'
-import { Link } from 'react-router'
+import { useLayoutEffect, useMemo, useRef } from 'react'
+import { Link, useParams, useSearchParams } from 'react-router'
 import { ArrowUpRightIcon } from './Icons.tsx'
 import { allCategories, allPosts, allTags } from '../data/posts.ts'
 import { useI18n } from '../i18n/index.tsx'
+import { captureTitleTransition, playReturnTransition } from '../utils/titleTransition.ts'
 
 const PAGE_SIZE = 8
 
 export function PaginatedPosts() {
   const { t } = useI18n()
-  const [page, setPage] = useState(1)
+  const { page: paramPage } = useParams()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const listRef = useRef<HTMLDivElement | null>(null)
+  const sectionRef = useRef<HTMLElement | null>(null)
+
   const totalPages = Math.max(1, Math.ceil(allPosts.length / PAGE_SIZE))
+  const rawPage = Number(searchParams.get('page') || paramPage || 1)
+  const page = Number.isFinite(rawPage) ? Math.max(1, Math.min(totalPages, Math.floor(rawPage))) : 1
+
+  const prevPageRef = useRef(page)
+  const slideDir =
+    page > prevPageRef.current ? 'next' : page < prevPageRef.current ? 'prev' : 'none'
+
+  useLayoutEffect(() => {
+    prevPageRef.current = page
+  }, [page])
+
+  useLayoutEffect(() => {
+    return playReturnTransition(listRef.current, '.featured-post-title', '.post-list-thumb')
+  }, [page])
+
   const currentPosts = useMemo(
     () => allPosts.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
     [page],
   )
 
+  const goToPage = (nextPage: number) => {
+    const clamped = Math.max(1, Math.min(totalPages, nextPage))
+    if (clamped === page) return
+    const next = new URLSearchParams(searchParams)
+    if (clamped <= 1) {
+      next.delete('page')
+    } else {
+      next.set('page', String(clamped))
+    }
+    setSearchParams(next)
+    sectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
   return (
-    <section className="card reveal stagger-1">
+    <section ref={sectionRef} className="card reveal stagger-1">
       <div
         style={{
           display: 'flex',
@@ -60,9 +93,25 @@ export function PaginatedPosts() {
         <div className="heatmap-skeleton">暂无文章，在 posts/ 目录添加 .md 文件即可显示。</div>
       ) : (
         <>
-          <div className="featured-post-list">
+          <div
+            ref={listRef}
+            key={page}
+            className={`featured-post-list${slideDir !== 'none' ? ` page-slide-${slideDir}` : ''}`}
+          >
             {currentPosts.map((post, idx) => (
-              <Link key={post.slug} to={post.permalink} className="featured-post-item">
+              <Link
+                key={post.slug}
+                to={post.permalink}
+                data-post-slug={post.slug}
+                className="featured-post-item"
+                onClick={(e) =>
+                  captureTitleTransition(
+                    post.slug,
+                    e.currentTarget.querySelector<HTMLElement>('.featured-post-title'),
+                    e.currentTarget.querySelector<HTMLImageElement>('.post-list-thumb'),
+                  )
+                }
+              >
                 {post.cover ? (
                   <img
                     src={post.cover}
@@ -90,9 +139,9 @@ export function PaginatedPosts() {
                         {c}
                       </span>
                     ))}
-                    {post.tags.map((t) => (
-                      <span key={t} className="tag">
-                        # {t}
+                    {post.tags.map((tag) => (
+                      <span key={tag} className="tag">
+                        # {tag}
                       </span>
                     ))}
                     {post.date && <span>{post.date}</span>}
@@ -108,7 +157,7 @@ export function PaginatedPosts() {
                 type="button"
                 className="pagination-btn"
                 disabled={page <= 1}
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                onClick={() => goToPage(page - 1)}
               >
                 {t('prevPage')}
               </button>
@@ -118,7 +167,8 @@ export function PaginatedPosts() {
                     key={num}
                     type="button"
                     className={`pagination-num${page === num ? ' active' : ''}`}
-                    onClick={() => setPage(num)}
+                    aria-current={page === num ? 'page' : undefined}
+                    onClick={() => goToPage(num)}
                   >
                     {num}
                   </button>
@@ -128,7 +178,7 @@ export function PaginatedPosts() {
                 type="button"
                 className="pagination-btn"
                 disabled={page >= totalPages}
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                onClick={() => goToPage(page + 1)}
               >
                 {t('nextPage')}
               </button>

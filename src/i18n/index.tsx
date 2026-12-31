@@ -195,6 +195,7 @@ const translations = {
 
     // Post & Taxonomy
     postNotFound: '文章未找到',
+    backBtn: '返回',
     backArchives: '返回文章归档',
     prevPost: '上一篇',
     nextPost: '下一篇',
@@ -445,6 +446,7 @@ const translations = {
     applyCommentHint: 'Or leave a comment below.',
 
     postNotFound: 'Post Not Found',
+    backBtn: 'Back',
     backArchives: 'Back to Archives',
     prevPost: 'Previous',
     nextPost: 'Next',
@@ -693,6 +695,7 @@ const translations = {
     applyCommentHint: 'または下にコメントしてください。',
 
     postNotFound: '記事が見つかりません',
+    backBtn: '戻る',
     backArchives: '記事一覧へ戻る',
     prevPost: '前の記事',
     nextPost: '次の記事',

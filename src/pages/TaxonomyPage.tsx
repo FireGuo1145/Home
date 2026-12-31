@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react'
 import { Link, useParams } from 'react-router'
 import { ArrowUpRightIcon } from '../components/Icons.tsx'
 import {
@@ -8,6 +9,7 @@ import {
   getPostsByTag,
 } from '../data/posts.ts'
 import { useI18n } from '../i18n/index.tsx'
+import { captureTitleTransition, playReturnTransition } from '../utils/titleTransition.ts'
 
 interface TaxonomyPageProps {
   mode: 'tags' | 'categories'
@@ -16,7 +18,12 @@ interface TaxonomyPageProps {
 export function TaxonomyPage({ mode }: TaxonomyPageProps) {
   const { name } = useParams()
   const { t } = useI18n()
+  const listRef = useRef<HTMLDivElement | null>(null)
   const activeName = name ? decodeURIComponent(name) : ''
+
+  useLayoutEffect(() => {
+    return playReturnTransition(listRef.current, '.featured-post-title', '.post-list-thumb')
+  }, [activeName, mode])
   const isTag = mode === 'tags'
   const items = isTag ? allTags : allCategories
   const posts = activeName
@@ -94,9 +101,21 @@ export function TaxonomyPage({ mode }: TaxonomyPageProps) {
         {posts.length === 0 ? (
           <div className="heatmap-skeleton">该{isTag ? '标签' : '分类'}下暂无文章。</div>
         ) : (
-          <div className="featured-post-list">
+          <div ref={listRef} className="featured-post-list">
             {posts.map((post, idx) => (
-              <Link key={post.slug} to={post.permalink} className="featured-post-item">
+              <Link
+                key={post.slug}
+                to={post.permalink}
+                data-post-slug={post.slug}
+                className="featured-post-item"
+                onClick={(e) =>
+                  captureTitleTransition(
+                    post.slug,
+                    e.currentTarget.querySelector<HTMLElement>('.featured-post-title'),
+                    e.currentTarget.querySelector<HTMLImageElement>('.post-list-thumb'),
+                  )
+                }
+              >
                 <span className="featured-post-rank">{String(idx + 1).padStart(2, '0')}</span>
                 <div className="featured-post-body">
                   <div className="featured-post-title-row">

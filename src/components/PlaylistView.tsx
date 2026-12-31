@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { ArrowUpRightIcon, SearchIcon } from './Icons.tsx'
 import { useI18n } from '../i18n/index.tsx'
 
@@ -56,11 +57,11 @@ function buildPageRange(current: number, total: number): Array<number | 'ellipsi
 
 export function PlaylistView() {
   const { t } = useI18n()
+  const [searchParams, setSearchParams] = useSearchParams()
   const [data, setData] = useState<PlaylistData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
   const [query, setQuery] = useState('')
-  const [page, setPage] = useState(1)
   const listTopRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
@@ -104,14 +105,33 @@ export function PlaylistView() {
   }, [indexedTracks, query])
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
-  const safePage = Math.min(page, totalPages)
+  const rawPage = Number(searchParams.get('page') || 1)
+  const safePage = Number.isFinite(rawPage)
+    ? Math.max(1, Math.min(totalPages, Math.floor(rawPage)))
+    : 1
+  const prevPageRef = useRef(safePage)
+  const slideDir =
+    safePage > prevPageRef.current ? 'next' : safePage < prevPageRef.current ? 'prev' : 'none'
+
+  useLayoutEffect(() => {
+    prevPageRef.current = safePage
+  }, [safePage])
+
   const pageItems = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE)
   const pageNumbers = buildPageRange(safePage, totalPages)
 
-  const goToPage = (nextPage: number) => {
+  const goToPage = (nextPage: number, scroll = true) => {
     const clamped = Math.max(1, Math.min(totalPages, nextPage))
-    setPage(clamped)
-    listTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    const next = new URLSearchParams(searchParams)
+    if (clamped <= 1) {
+      next.delete('page')
+    } else {
+      next.set('page', String(clamped))
+    }
+    setSearchParams(next)
+    if (scroll) {
+      listTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
   }
 
   if (loading) {
@@ -188,7 +208,7 @@ export function PlaylistView() {
             value={query}
             onChange={(e) => {
               setQuery(e.target.value)
-              setPage(1)
+              if (safePage !== 1) goToPage(1, false)
             }}
             placeholder={t('playlistSearchPlaceholder')}
             aria-label={t('playlistSearchPlaceholder')}
@@ -208,7 +228,10 @@ export function PlaylistView() {
             {t('playlistNoMatch')}
           </p>
         ) : (
-          <div className="playlist-list">
+          <div
+            key={`${safePage}-${query}`}
+            className={`playlist-list${slideDir !== 'none' ? ` page-slide-${slideDir}` : ''}`}
+          >
             {pageItems.map(({ track, order }) => {
               const duration = formatDuration(track.durationMs)
               const sub = [track.artist, track.album].filter(Boolean).join(' · ')
