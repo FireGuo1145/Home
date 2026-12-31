@@ -67,7 +67,7 @@ function getDocumentTitle(pathname: string): string {
     const cat = decodeURIComponent(clean.slice('/categories/'.length))
     return `${cat} — 分类 — ${SITE_NAME}`
   }
-  return SITE_NAME
+  return `404 — ${SITE_NAME}`
 }
 
 interface NavItem {

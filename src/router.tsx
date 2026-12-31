@@ -8,6 +8,7 @@ import { CollectionDetailPage } from './pages/CollectionDetailPage.tsx'
 import { LinksPage } from './pages/LinksPage.tsx'
 import { PostDetailPage } from './pages/PostDetailPage.tsx'
 import { TaxonomyPage } from './pages/TaxonomyPage.tsx'
+import { NotFoundPage } from './pages/NotFoundPage.tsx'
 
 export const routes: RouteObject[] = [
   {
@@ -30,7 +31,7 @@ export const routes: RouteObject[] = [
       { path: 'categories', element: <TaxonomyPage mode="categories" /> },
       { path: 'categories/:name', element: <TaxonomyPage mode="categories" /> },
       { path: 'links', element: <LinksPage /> },
-      { path: '*', element: <HomePage /> },
+      { path: '*', element: <NotFoundPage /> },
     ],
   },
 ]
