@@ -363,8 +363,8 @@ export function playReturnTransition(
   )
   if (!targetItem) return
 
-  // Disable revealUp vertical offset on the list section so target coordinates are exact
-  const sectionEl = targetItem.closest('section')
+  // Disable revealUp vertical offset on the list container so target coordinates are exact
+  const sectionEl = targetItem.closest('section, .articles-feed')
   sectionEl?.classList.add('title-transition-active')
 
   // Scroll item into view if it's currently offscreen before measuring

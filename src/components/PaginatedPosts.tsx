@@ -12,7 +12,7 @@ export function PaginatedPosts() {
   const { page: paramPage } = useParams()
   const [searchParams, setSearchParams] = useSearchParams()
   const listRef = useRef<HTMLDivElement | null>(null)
-  const sectionRef = useRef<HTMLElement | null>(null)
+  const sectionRef = useRef<HTMLDivElement | null>(null)
 
   const totalPages = Math.max(1, Math.ceil(allPosts.length / PAGE_SIZE))
   const rawPage = Number(searchParams.get('page') || paramPage || 1)
@@ -49,25 +49,11 @@ export function PaginatedPosts() {
   }
 
   return (
-    <section ref={sectionRef} className="card reveal stagger-1">
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 12,
-          marginBottom: 16,
-          flexWrap: 'wrap',
-        }}
-      >
-        <div>
-          <p className="eyebrow" style={{ marginBottom: 4 }}>
-            ARTICLES
-          </p>
-          <h2 className="card-title" style={{ marginBottom: 0 }}>
-            {t('articlesListTitle')} ({allPosts.length})
-          </h2>
-        </div>
+    <div ref={sectionRef} className="articles-feed reveal stagger-1">
+      <div className="articles-toolbar">
+        <span className="card-text">
+          {t('articlesListTitle')} ({allPosts.length})
+        </span>
         <div style={{ display: 'flex', gap: 8 }}>
           <Link
             to="/categories"
@@ -186,6 +172,6 @@ export function PaginatedPosts() {
           )}
         </>
       )}
-    </section>
+    </div>
   )
 }

@@ -841,7 +841,8 @@ html.theme-transition-shrink::view-transition-new(root) {
 }
 
 article.title-transition-active,
-section.title-transition-active {
+section.title-transition-active,
+.articles-feed.title-transition-active {
   animation: pageEnter 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
@@ -1675,6 +1676,37 @@ section.title-transition-active {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.articles-feed {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.articles-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.articles-feed .featured-post-list {
+  gap: 12px;
+}
+
+.articles-feed .featured-post-item {
+  background: var(--bg-elevated);
+  border-color: var(--border);
+  box-shadow: var(--shadow-sm);
+  padding: 16px;
+}
+
+.articles-feed .pagination-bar {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: none;
 }
 
 .featured-post-item {
