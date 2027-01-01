@@ -1,26 +1,57 @@
 import { useEffect, useRef } from 'react'
 
-interface FireworkParticle {
+interface TrailPoint {
+  x: number
+  y: number
+}
+
+interface Rocket {
   x: number
   y: number
   vx: number
   vy: number
-  size: number
-  alpha: number
-  decay: number
+  targetY: number
   color: string
-  trailX: number
-  trailY: number
+  trail: TrailPoint[]
 }
 
-const CANVAS_HEIGHT = 260
+interface Spark {
+  x: number
+  y: number
+  vx: number
+  vy: number
+  alpha: number
+  decay: number
+  size: number
+  color: string
+  gravity: number
+  drag: number
+  twinkle: boolean
+  trail: TrailPoint[]
+}
 
-function getPalette(): string[] {
+const CANVAS_HEIGHT = 320
+
+const DARK_PALETTES = [
+  ['#fbbf24', '#fde047', '#fff7ed'], // 鎏金
+  ['#f87171', '#fb923c', '#fde68a'], // 新年红金
+  ['#f472b6', '#c084fc', '#fbcfe8'], // 樱粉紫
+  ['#38bdf8', '#818cf8', '#e0f2fe'], // 星河蓝
+  ['#34d399', '#fbbf24', '#fef3c7'], // 翠金
+]
+
+const LIGHT_PALETTES = [
+  ['#d97706', '#f59e0b', '#fb923c'], // 暖金
+  ['#dc2626', '#f97316', '#f59e0b'], // 朱红金
+  ['#db2777', '#9333ea', '#f472b6'], // 玫粉紫
+  ['#2563eb', '#6366f1', '#0ea5e9'], // 晴空蓝
+  ['#059669', '#d97706', '#10b981'], // 翡翠金
+]
+
+function pickPalette(): string[] {
   const isDark = document.documentElement.getAttribute('data-theme') === 'dark'
-  if (isDark) {
-    return ['#f87171', '#fbbf24', '#fb923c', '#f472b6', '#fde047', '#60a5fa']
-  }
-  return ['#ef4444', '#f59e0b', '#f97316', '#ec4899', '#eab308', '#6366f1']
+  const list = isDark ? DARK_PALETTES : LIGHT_PALETTES
+  return list[Math.floor(Math.random() * list.length)]
 }
 
 export function NewYearFireworks() {
@@ -47,78 +78,167 @@ export function NewYearFireworks() {
     resize()
     window.addEventListener('resize', resize)
 
-    const particles: FireworkParticle[] = []
+    const rockets: Rocket[] = []
+    const sparks: Spark[] = []
     let rafId = 0
     let spawnTimer = 0
+    const extraTimers = new Set<number>()
 
-    const burst = (customX?: number) => {
-      const palette = getPalette()
-      const baseColor = palette[Math.floor(Math.random() * palette.length)]
-      const accentColor = palette[Math.floor(Math.random() * palette.length)]
-      const cx = customX ?? Math.max(48, Math.min(width - 48, width * (0.08 + Math.random() * 0.84)))
-      const cy = 26 + Math.random() * 120
-      const count = 28 + Math.floor(Math.random() * 12)
+    const ensureLoop = () => {
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(tick)
+      }
+    }
 
-      for (let i = 0; i < count; i++) {
-        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25
-        const speed = 1.2 + Math.random() * 2.8
-        particles.push({
+    const burst = (cx: number, cy: number, primaryColor: string) => {
+      const palette = pickPalette()
+      const outerCount = 34 + Math.floor(Math.random() * 14)
+      const isWillow = Math.random() < 0.35
+
+      // 外层：一束一束放射状长光丝
+      for (let i = 0; i < outerCount; i++) {
+        const angle = (Math.PI * 2 * i) / outerCount + (Math.random() - 0.5) * 0.14
+        const speed = (isWillow ? 2.2 : 2.6) + Math.random() * 2.2
+        sparks.push({
           x: cx,
           y: cy,
-          trailX: cx,
-          trailY: cy,
           vx: Math.cos(angle) * speed,
           vy: Math.sin(angle) * speed,
-          size: 1.4 + Math.random() * 1.4,
-          alpha: 0.9,
-          decay: 0.014 + Math.random() * 0.012,
-          color: i % 3 === 0 ? accentColor : baseColor,
+          alpha: 0.95,
+          decay: isWillow ? 0.011 + Math.random() * 0.007 : 0.014 + Math.random() * 0.009,
+          size: isWillow ? 1.5 : 1.7 + Math.random() * 0.8,
+          color: i % 4 === 0 ? palette[2] : i % 2 === 0 ? primaryColor : palette[1],
+          gravity: isWillow ? 0.055 : 0.036,
+          drag: isWillow ? 0.968 : 0.955,
+          twinkle: Math.random() < 0.45,
+          trail: [{ x: cx, y: cy }],
         })
       }
 
-      if (!rafId) {
-        rafId = window.requestAnimationFrame(tick)
+      // 内层：小花心第二束
+      const innerCount = 14
+      for (let i = 0; i < innerCount; i++) {
+        const angle = (Math.PI * 2 * i) / innerCount + Math.random() * 0.2
+        const speed = 1.0 + Math.random() * 1.1
+        sparks.push({
+          x: cx,
+          y: cy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          alpha: 0.92,
+          decay: 0.02 + Math.random() * 0.01,
+          size: 1.3,
+          color: palette[2],
+          gravity: 0.026,
+          drag: 0.95,
+          twinkle: true,
+          trail: [{ x: cx, y: cy }],
+        })
+      }
+
+      ensureLoop()
+    }
+
+    const launch = (customX?: number) => {
+      const palette = pickPalette()
+      const startX =
+        customX ?? Math.max(60, Math.min(width - 60, width * (0.1 + Math.random() * 0.8)))
+      const startY = CANVAS_HEIGHT - 8
+      const targetY = 42 + Math.random() * 105
+      const riseDist = startY - targetY
+      const vy = -Math.sqrt(2 * 0.14 * riseDist)
+      const vx = (Math.random() - 0.5) * 1.2
+
+      rockets.push({
+        x: startX,
+        y: startY,
+        vx,
+        vy,
+        targetY,
+        color: palette[0],
+        trail: [{ x: startX, y: startY }],
+      })
+
+      ensureLoop()
+    }
+
+    const drawTrail = (trail: TrailPoint[], color: string, lineWidth: number, alpha: number) => {
+      if (trail.length < 2) return
+      for (let j = 1; j < trail.length; j++) {
+        const ratio = j / (trail.length - 1)
+        ctx.save()
+        ctx.globalAlpha = alpha * ratio * 0.72
+        ctx.strokeStyle = color
+        ctx.lineWidth = Math.max(0.6, lineWidth * ratio)
+        ctx.lineCap = 'round'
+        ctx.beginPath()
+        ctx.moveTo(trail[j - 1].x, trail[j - 1].y)
+        ctx.lineTo(trail[j].x, trail[j].y)
+        ctx.stroke()
+        ctx.restore()
       }
     }
 
     const tick = () => {
       ctx.clearRect(0, 0, width, CANVAS_HEIGHT)
 
-      for (let i = particles.length - 1; i >= 0; i--) {
-        const p = particles[i]
-        p.trailX = p.x
-        p.trailY = p.y
-        p.x += p.vx
-        p.y += p.vy
-        p.vx *= 0.96
-        p.vy *= 0.96
-        p.vy += 0.032
-        p.alpha -= p.decay
+      // 1. 升空光束
+      for (let i = rockets.length - 1; i >= 0; i--) {
+        const r = rockets[i]
+        r.x += r.vx
+        r.y += r.vy
+        r.vy += 0.14
+        r.trail.push({ x: r.x, y: r.y })
+        if (r.trail.length > 9) r.trail.shift()
 
-        if (p.alpha <= 0.02 || p.y > CANVAS_HEIGHT + 12) {
-          particles.splice(i, 1)
+        drawTrail(r.trail, r.color, 2.2, 0.9)
+
+        ctx.save()
+        ctx.globalAlpha = 0.95
+        ctx.fillStyle = r.color
+        ctx.beginPath()
+        ctx.arc(r.x, r.y, 2, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.restore()
+
+        if (r.vy >= -0.4 || r.y <= r.targetY) {
+          rockets.splice(i, 1)
+          burst(r.x, r.y, r.color)
+        }
+      }
+
+      // 2. 绽放光丝束
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const s = sparks[i]
+        s.x += s.vx
+        s.y += s.vy
+        s.vx *= s.drag
+        s.vy *= s.drag
+        s.vy += s.gravity
+        s.alpha -= s.decay
+        s.trail.push({ x: s.x, y: s.y })
+        if (s.trail.length > 8) s.trail.shift()
+
+        if (s.alpha <= 0.02 || s.y > CANVAS_HEIGHT + 24) {
+          sparks.splice(i, 1)
           continue
         }
 
-        ctx.save()
-        ctx.globalAlpha = p.alpha * 0.55
-        ctx.strokeStyle = p.color
-        ctx.lineWidth = p.size * 0.9
-        ctx.lineCap = 'round'
-        ctx.beginPath()
-        ctx.moveTo(p.trailX, p.trailY)
-        ctx.lineTo(p.x, p.y)
-        ctx.stroke()
+        const flicker = s.twinkle && s.alpha < 0.55 ? (Math.random() > 0.35 ? 1 : 0.25) : 1
+        const drawAlpha = s.alpha * flicker
 
-        ctx.globalAlpha = p.alpha * 0.85
-        ctx.fillStyle = p.color
+        drawTrail(s.trail, s.color, s.size, drawAlpha)
+
+        ctx.save()
+        ctx.globalAlpha = drawAlpha * 0.92
+        ctx.fillStyle = s.color
         ctx.beginPath()
-        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2)
+        ctx.arc(s.x, s.y, s.size * 0.85, 0, Math.PI * 2)
         ctx.fill()
         ctx.restore()
       }
 
-      if (particles.length > 0) {
+      if (rockets.length > 0 || sparks.length > 0) {
         rafId = window.requestAnimationFrame(tick)
       } else {
         ctx.clearRect(0, 0, width, CANVAS_HEIGHT)
@@ -127,38 +247,42 @@ export function NewYearFireworks() {
     }
 
     const scheduleNext = () => {
-      const delay = 650 + Math.random() * 750
+      const delay = 700 + Math.random() * 850
       spawnTimer = window.setTimeout(() => {
         if (!document.hidden) {
-          burst()
-          if (Math.random() < 0.35) {
-            window.setTimeout(() => {
-              if (!document.hidden) burst()
-            }, 180 + Math.random() * 220)
+          launch()
+          if (Math.random() < 0.4) {
+            const sub = window.setTimeout(() => {
+              extraTimers.delete(sub)
+              if (!document.hidden) launch()
+            }, 180 + Math.random() * 240)
+            extraTimers.add(sub)
           }
         }
         scheduleNext()
       }, delay)
     }
 
-    // 进站迎新三连放
-    const initTimer1 = window.setTimeout(() => {
-      if (!document.hidden) burst(width * 0.22)
-    }, 220)
-    const initTimer2 = window.setTimeout(() => {
-      if (!document.hidden) burst(width * 0.52)
-    }, 520)
-    const initTimer3 = window.setTimeout(() => {
-      if (!document.hidden) burst(width * 0.78)
-    }, 820)
+    // 进站齐射三束迎新
+    const t1 = window.setTimeout(() => {
+      if (!document.hidden) launch(width * 0.24)
+    }, 180)
+    const t2 = window.setTimeout(() => {
+      if (!document.hidden) launch(width * 0.52)
+    }, 460)
+    const t3 = window.setTimeout(() => {
+      if (!document.hidden) launch(width * 0.78)
+    }, 760)
     scheduleNext()
 
     return () => {
       window.removeEventListener('resize', resize)
-      window.clearTimeout(initTimer1)
-      window.clearTimeout(initTimer2)
-      window.clearTimeout(initTimer3)
+      window.clearTimeout(t1)
+      window.clearTimeout(t2)
+      window.clearTimeout(t3)
       window.clearTimeout(spawnTimer)
+      for (const id of extraTimers) window.clearTimeout(id)
+      extraTimers.clear()
       if (rafId) window.cancelAnimationFrame(rafId)
     }
   }, [])
