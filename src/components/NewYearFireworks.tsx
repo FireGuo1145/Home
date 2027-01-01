@@ -13,7 +13,7 @@ interface FireworkParticle {
   trailY: number
 }
 
-const CANVAS_HEIGHT = 220
+const CANVAS_HEIGHT = 260
 
 function getPalette(): string[] {
   const isDark = document.documentElement.getAttribute('data-theme') === 'dark'
@@ -55,13 +55,13 @@ export function NewYearFireworks() {
       const palette = getPalette()
       const baseColor = palette[Math.floor(Math.random() * palette.length)]
       const accentColor = palette[Math.floor(Math.random() * palette.length)]
-      const cx = customX ?? Math.max(48, Math.min(width - 48, width * (0.12 + Math.random() * 0.76)))
-      const cy = 28 + Math.random() * 88
-      const count = 22 + Math.floor(Math.random() * 10)
+      const cx = customX ?? Math.max(48, Math.min(width - 48, width * (0.08 + Math.random() * 0.84)))
+      const cy = 26 + Math.random() * 120
+      const count = 28 + Math.floor(Math.random() * 12)
 
       for (let i = 0; i < count; i++) {
         const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25
-        const speed = 1.1 + Math.random() * 2.4
+        const speed = 1.2 + Math.random() * 2.8
         particles.push({
           x: cx,
           y: cy,
@@ -127,28 +127,37 @@ export function NewYearFireworks() {
     }
 
     const scheduleNext = () => {
-      const delay = 1700 + Math.random() * 1400
+      const delay = 650 + Math.random() * 750
       spawnTimer = window.setTimeout(() => {
         if (!document.hidden) {
           burst()
+          if (Math.random() < 0.35) {
+            window.setTimeout(() => {
+              if (!document.hidden) burst()
+            }, 180 + Math.random() * 220)
+          }
         }
         scheduleNext()
       }, delay)
     }
 
-    // 进站迎新两朵
+    // 进站迎新三连放
     const initTimer1 = window.setTimeout(() => {
-      if (!document.hidden) burst(width * 0.28)
-    }, 350)
+      if (!document.hidden) burst(width * 0.22)
+    }, 220)
     const initTimer2 = window.setTimeout(() => {
-      if (!document.hidden) burst(width * 0.72)
-    }, 900)
+      if (!document.hidden) burst(width * 0.52)
+    }, 520)
+    const initTimer3 = window.setTimeout(() => {
+      if (!document.hidden) burst(width * 0.78)
+    }, 820)
     scheduleNext()
 
     return () => {
       window.removeEventListener('resize', resize)
       window.clearTimeout(initTimer1)
       window.clearTimeout(initTimer2)
+      window.clearTimeout(initTimer3)
       window.clearTimeout(spawnTimer)
       if (rafId) window.cancelAnimationFrame(rafId)
     }

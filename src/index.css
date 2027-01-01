@@ -3145,7 +3145,7 @@ section.title-transition-active,
   top: 0;
   left: 0;
   width: 100vw;
-  height: 220px;
+  height: 260px;
   pointer-events: none;
   z-index: 25;
 }
