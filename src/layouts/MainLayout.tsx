@@ -23,6 +23,7 @@ import {
 import { SearchModal } from '../components/SearchModal.tsx'
 import { ContextMenu } from '../components/ContextMenu.tsx'
 import { CursorEffects } from '../components/CursorEffects.tsx'
+import { NewYearFireworks } from '../components/NewYearFireworks.tsx'
 import { EntrySplash } from '../components/EntrySplash.tsx'
 import { getPostBySlug } from '../data/posts.ts'
 import { getCollectionBySlug } from '../data/collections.ts'
@@ -623,6 +624,7 @@ export function MainLayout() {
         onOpenSearch={() => setSearchOpen(true)}
       />
       <CursorEffects />
+      <NewYearFireworks />
     </div>
   )
 }

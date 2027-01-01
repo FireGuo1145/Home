@@ -3140,6 +3140,16 @@ section.title-transition-active,
   z-index: 9998;
 }
 
+.newyear-fireworks-canvas {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 220px;
+  pointer-events: none;
+  z-index: 25;
+}
+
 /* Memo Feed (memo.fireguo.com) */
 .memo-feed {
   display: flex;
