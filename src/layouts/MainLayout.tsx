@@ -131,25 +131,27 @@ export function MainLayout() {
     return p
   })()
 
-  const [displayedPage, setDisplayedPage] = useState<{
+  const [frozenPage, setFrozenPage] = useState<{
     key: string
     element: ReactNode
-  }>(() => ({ key: pageKey, element: currentOutlet }))
-  const [isPageExiting, setIsPageExiting] = useState(false)
+  } | null>(null)
   const exitTimerRef = useRef<number | null>(null)
-  const latestOutletRef = useRef<ReactNode>(currentOutlet)
-  latestOutletRef.current = currentOutlet
+  const committedPageRef = useRef<{ key: string; element: ReactNode }>({
+    key: pageKey,
+    element: currentOutlet,
+  })
 
   useEffect(() => {
+    const prev = committedPageRef.current
+
     if (exitTimerRef.current) {
       window.clearTimeout(exitTimerRef.current)
       exitTimerRef.current = null
     }
 
-    // 同组页面或同页参数更新：直接刷新内容，不做整页退场
-    if (pageKey === displayedPage.key) {
-      setIsPageExiting(false)
-      setDisplayedPage({ key: pageKey, element: currentOutlet })
+    // 同组页面或首次挂载：直接同步引用，不触发额外状态更新
+    if (prev.key === pageKey) {
+      committedPageRef.current = { key: pageKey, element: currentOutlet }
       return
     }
 
@@ -157,23 +159,22 @@ export function MainLayout() {
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-    // 共享元素过渡（文章标题/封面飞移）或减少动效时直接切换
-    const isLeavingArticle = displayedPage.key.startsWith('/archives/')
+    const isLeavingArticle = prev.key.startsWith('/archives/')
     if (reducedMotion || hasPendingSharedTransition() || isLeavingArticle) {
-      setIsPageExiting(false)
-      setDisplayedPage({ key: pageKey, element: currentOutlet })
+      committedPageRef.current = { key: pageKey, element: currentOutlet }
+      setFrozenPage(null)
       if (!hasPendingReturnTransition()) {
         window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
       }
       return
     }
 
-    // 普通页面切换：先播放当前页控件的柔和退场动画，再切到新页面入场
-    setIsPageExiting(true)
+    // 普通页面切换：冻结上一页播放 280ms 退场动画，结束后解冻展示当前新页
+    setFrozenPage(prev)
     exitTimerRef.current = window.setTimeout(() => {
       exitTimerRef.current = null
-      setDisplayedPage({ key: pageKey, element: latestOutletRef.current })
-      setIsPageExiting(false)
+      committedPageRef.current = { key: pageKey, element: currentOutlet }
+      setFrozenPage(null)
       window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
     }, 280)
 
@@ -183,7 +184,20 @@ export function MainLayout() {
         exitTimerRef.current = null
       }
     }
-  }, [pageKey, currentOutlet, displayedPage.key])
+    // 仅在 pageKey 真正切换时运行，绝不依赖 currentOutlet 引用避免重渲染循环
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pageKey])
+
+  // 当未处于退场冻结态且 pageKey 没变时，记录最新 outlet 以便下次离开时冻结
+  useEffect(() => {
+    if (!frozenPage && committedPageRef.current.key === pageKey) {
+      committedPageRef.current = { key: pageKey, element: currentOutlet }
+    }
+  })
+
+  const renderedKey = frozenPage ? frozenPage.key : pageKey
+  const renderedElement = frozenPage ? frozenPage.element : currentOutlet
+  const isPageExiting = Boolean(frozenPage)
 
   useEffect(() => {
     document.title = getDocumentTitle(location.pathname)
@@ -537,10 +551,10 @@ export function MainLayout() {
       {/* 主内容区 */}
       <main className="main-content">
         <div
-          key={displayedPage.key}
+          key={renderedKey}
           className={`page-container${isPageExiting ? ' is-exiting' : ''}`}
         >
-          {displayedPage.element}
+          {renderedElement}
         </div>
 
         <footer className="site-footer">
